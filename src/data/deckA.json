@@ -1,0 +1,1051 @@
+[
+  {
+    "id": "A-S1-01",
+    "deck": "A",
+    "themeId": "S1",
+    "scenario": "說自己的3個優點",
+    "type": "open",
+    "answerMode": "口語表達",
+    "correctCriteria": "回答內容切題且合乎情境",
+    "completionCriteria": "能說出具體且合適的做法或想法",
+    "scaffolds": [
+      {
+        "level": 1,
+        "text": "可拿特質卡替代"
+      },
+      {
+        "level": 2,
+        "text": "可以這樣開始：「我覺得……」「我可以……」"
+      },
+      {
+        "level": 3,
+        "text": "老師先講一個做法，你再想一個不一樣的。"
+      }
+    ],
+    "note": "可拿特質卡替代"
+  },
+  {
+    "id": "A-S1-02",
+    "deck": "A",
+    "themeId": "S1",
+    "scenario": "說出自己最喜歡上的課及原因",
+    "type": "open",
+    "answerMode": "口語表達",
+    "correctCriteria": "回答內容切題且合乎情境",
+    "completionCriteria": "能說出具體且合適的做法或想法",
+    "scaffolds": [
+      {
+        "level": 1,
+        "text": "這題在問你「怎麼做」，不是「對或錯」。"
+      },
+      {
+        "level": 2,
+        "text": "可以這樣開始：「我覺得……」「我可以……」"
+      },
+      {
+        "level": 3,
+        "text": "老師先講一個做法，你再想一個不一樣的。"
+      }
+    ]
+  },
+  {
+    "id": "A-S1-03",
+    "deck": "A",
+    "themeId": "S1",
+    "scenario": "說出一個自己擅長的興趣或拿手絕活",
+    "type": "open",
+    "answerMode": "口語表達",
+    "correctCriteria": "回答內容切題且合乎情境",
+    "completionCriteria": "能說出具體且合適的做法或想法",
+    "scaffolds": [
+      {
+        "level": 1,
+        "text": "這題在問你「怎麼做」，不是「對或錯」。"
+      },
+      {
+        "level": 2,
+        "text": "可以這樣開始：「我覺得……」「我可以……」"
+      },
+      {
+        "level": 3,
+        "text": "老師先講一個做法，你再想一個不一樣的。"
+      }
+    ]
+  },
+  {
+    "id": "A-S1-04",
+    "deck": "A",
+    "themeId": "S1",
+    "scenario": "用畫畫或詞語表達自己今天的心情",
+    "type": "open",
+    "answerMode": "口語表達",
+    "correctCriteria": "回答內容切題且合乎情境",
+    "completionCriteria": "能說出具體且合適的做法或想法",
+    "scaffolds": [
+      {
+        "level": 1,
+        "text": "這題在問你「怎麼做」，不是「對或錯」。"
+      },
+      {
+        "level": 2,
+        "text": "可以這樣開始：「我覺得……」「我可以……」"
+      },
+      {
+        "level": 3,
+        "text": "老師先講一個做法，你再想一個不一樣的。"
+      }
+    ]
+  },
+  {
+    "id": "A-S1-05",
+    "deck": "A",
+    "themeId": "S1",
+    "scenario": "說出自己1個待改進的的地方(可能特質卡替代)",
+    "type": "open",
+    "answerMode": "口語表達",
+    "correctCriteria": "回答內容切題且合乎情境",
+    "completionCriteria": "能說出具體且合適的做法或想法",
+    "scaffolds": [
+      {
+        "level": 1,
+        "text": "這題在問你「怎麼做」，不是「對或錯」。"
+      },
+      {
+        "level": 2,
+        "text": "可以這樣開始：「我覺得……」「我可以……」"
+      },
+      {
+        "level": 3,
+        "text": "老師先講一個做法，你再想一個不一樣的。"
+      }
+    ]
+  },
+  {
+    "id": "A-S1-06",
+    "deck": "A",
+    "themeId": "S1",
+    "scenario": "說出自己沒那麼喜歡的課及原因",
+    "type": "open",
+    "answerMode": "口語表達",
+    "correctCriteria": "回答內容切題且合乎情境",
+    "completionCriteria": "能說出具體且合適的做法或想法",
+    "scaffolds": [
+      {
+        "level": 1,
+        "text": "這題在問你「怎麼做」，不是「對或錯」。"
+      },
+      {
+        "level": 2,
+        "text": "可以這樣開始：「我覺得……」「我可以……」"
+      },
+      {
+        "level": 3,
+        "text": "老師先講一個做法，你再想一個不一樣的。"
+      }
+    ]
+  },
+  {
+    "id": "A-S1-07",
+    "deck": "A",
+    "themeId": "S1",
+    "scenario": "說出一個自己相對不擅長的活動",
+    "type": "open",
+    "answerMode": "口語表達",
+    "correctCriteria": "回答內容切題且合乎情境",
+    "completionCriteria": "能說出具體且合適的做法或想法",
+    "scaffolds": [
+      {
+        "level": 1,
+        "text": "這題在問你「怎麼做」，不是「對或錯」。"
+      },
+      {
+        "level": 2,
+        "text": "可以這樣開始：「我覺得……」「我可以……」"
+      },
+      {
+        "level": 3,
+        "text": "老師先講一個做法，你再想一個不一樣的。"
+      }
+    ]
+  },
+  {
+    "id": "A-S1-08",
+    "deck": "A",
+    "themeId": "S1",
+    "scenario": "分享自己上周末發生的一件趣事",
+    "type": "open",
+    "answerMode": "口語表達",
+    "correctCriteria": "回答內容切題且合乎情境",
+    "completionCriteria": "能說出具體且合適的做法或想法",
+    "scaffolds": [
+      {
+        "level": 1,
+        "text": "這題在問你「怎麼做」，不是「對或錯」。"
+      },
+      {
+        "level": 2,
+        "text": "可以這樣開始：「我覺得……」「我可以……」"
+      },
+      {
+        "level": 3,
+        "text": "老師先講一個做法，你再想一個不一樣的。"
+      }
+    ]
+  },
+  {
+    "id": "A-S2-01",
+    "deck": "A",
+    "themeId": "S2",
+    "scenario": "指出哪些身體部位是別人不能隨便觸碰的（安全界線）",
+    "type": "open",
+    "answerMode": "口語表達",
+    "correctCriteria": "回答內容切題且合乎情境",
+    "completionCriteria": "能說出具體且合適的做法或想法",
+    "scaffolds": [
+      {
+        "level": 1,
+        "text": "這題在問你「怎麼做」，不是「對或錯」。"
+      },
+      {
+        "level": 2,
+        "text": "可以這樣開始：「我覺得……」「我可以……」"
+      },
+      {
+        "level": 3,
+        "text": "老師先講一個做法，你再想一個不一樣的。"
+      }
+    ]
+  },
+  {
+    "id": "A-S2-02",
+    "deck": "A",
+    "themeId": "S2",
+    "scenario": "當有陌生人靠太近時，我應該要",
+    "type": "choice",
+    "answerMode": "點選選項",
+    "options": [
+      "打招呼",
+      "離開現場",
+      "拿他給的玩具"
+    ],
+    "correctCriteria": "選擇符合情境的適當做法",
+    "completionCriteria": "能選出合宜的做法並簡要說明理由",
+    "scaffolds": [
+      {
+        "level": 1,
+        "text": "再讀一次題目，圈出關鍵字。這題在練習「界線與自我保護」。"
+      },
+      {
+        "level": 2,
+        "text": "把選項縮成兩個，哪一個比較安全／合適？",
+        "reduceOptionsTo": 2
+      },
+      {
+        "level": 3,
+        "text": "老師先示範一次，我們再一起做一次。"
+      }
+    ]
+  },
+  {
+    "id": "A-S2-03",
+    "deck": "A",
+    "themeId": "S2",
+    "scenario": "分辨哪些祕密是健康的，哪些是不舒服、需要告訴師長的祕密（例如：被欺負、分數考幾分）",
+    "type": "open",
+    "answerMode": "口語表達",
+    "correctCriteria": "回答內容切題且合乎情境",
+    "completionCriteria": "能說出具體且合適的做法或想法",
+    "scaffolds": [
+      {
+        "level": 1,
+        "text": "這題在問你「怎麼做」，不是「對或錯」。"
+      },
+      {
+        "level": 2,
+        "text": "可以這樣開始：「我覺得……」「我可以……」"
+      },
+      {
+        "level": 3,
+        "text": "老師先講一個做法，你再想一個不一樣的。"
+      }
+    ]
+  },
+  {
+    "id": "A-S2-04",
+    "deck": "A",
+    "themeId": "S2",
+    "scenario": "在陌生或危險情境中，找出可以求助的對象",
+    "type": "choice",
+    "answerMode": "點選選項",
+    "options": [
+      "警察",
+      "老師",
+      "路邊阿伯"
+    ],
+    "correctCriteria": "選擇符合情境的適當做法",
+    "completionCriteria": "能選出合宜的做法並簡要說明理由",
+    "scaffolds": [
+      {
+        "level": 1,
+        "text": "再讀一次題目，圈出關鍵字。這題在練習「界線與自我保護」。"
+      },
+      {
+        "level": 2,
+        "text": "把選項縮成兩個，哪一個比較安全／合適？",
+        "reduceOptionsTo": 2
+      },
+      {
+        "level": 3,
+        "text": "老師先示範一次，我們再一起做一次。"
+      }
+    ]
+  },
+  {
+    "id": "A-S2-05",
+    "deck": "A",
+    "themeId": "S2",
+    "scenario": "當有人突然想要強行牽你的手時，在校園川堂裡，我應該大聲拒絕並",
+    "type": "choice",
+    "answerMode": "點選選項",
+    "options": [
+      "站著不動",
+      "跑向老師",
+      "跟著他走"
+    ],
+    "correctCriteria": "選擇符合情境的適當做法",
+    "completionCriteria": "能選出合宜的做法並簡要說明理由",
+    "scaffolds": [
+      {
+        "level": 1,
+        "text": "再讀一次題目，圈出關鍵字。這題在練習「界線與自我保護」。"
+      },
+      {
+        "level": 2,
+        "text": "把選項縮成兩個，哪一個比較安全／合適？",
+        "reduceOptionsTo": 2
+      },
+      {
+        "level": 3,
+        "text": "老師先示範一次，我們再一起做一次。"
+      }
+    ]
+  },
+  {
+    "id": "A-S2-06",
+    "deck": "A",
+    "themeId": "S2",
+    "scenario": "當玩遊戲輸了被懲罰拍打身體時，在遊戲區裡，我覺得不舒服時應該",
+    "type": "choice",
+    "answerMode": "點選選項",
+    "options": [
+      "默默忍耐",
+      "立刻喊停並告訴老師",
+      "跟著一起打別人"
+    ],
+    "correctCriteria": "選擇符合情境的適當做法",
+    "completionCriteria": "能選出合宜的做法並簡要說明理由",
+    "scaffolds": [
+      {
+        "level": 1,
+        "text": "再讀一次題目，圈出關鍵字。這題在練習「界線與自我保護」。"
+      },
+      {
+        "level": 2,
+        "text": "把選項縮成兩個，哪一個比較安全／合適？",
+        "reduceOptionsTo": 2
+      },
+      {
+        "level": 3,
+        "text": "老師先示範一次，我們再一起做一次。"
+      }
+    ]
+  },
+  {
+    "id": "A-S2-07",
+    "deck": "A",
+    "themeId": "S2",
+    "scenario": "當網路聊天室有人問你家住哪裡時，在電腦教室裡，正確的做法是",
+    "type": "choice",
+    "answerMode": "點選選項",
+    "options": [
+      "立刻告訴對方",
+      "截圖並告訴師長",
+      "不理會並關閉畫面"
+    ],
+    "correctCriteria": "選擇符合情境的適當做法",
+    "completionCriteria": "能選出合宜的做法並簡要說明理由",
+    "scaffolds": [
+      {
+        "level": 1,
+        "text": "再讀一次題目，圈出關鍵字。這題在練習「界線與自我保護」。"
+      },
+      {
+        "level": 2,
+        "text": "把選項縮成兩個，哪一個比較安全／合適？",
+        "reduceOptionsTo": 2
+      },
+      {
+        "level": 3,
+        "text": "老師先示範一次，我們再一起做一次。"
+      }
+    ]
+  },
+  {
+    "id": "A-S2-08",
+    "deck": "A",
+    "themeId": "S2",
+    "scenario": "當放學路上遇到有人拿奇怪的玩具誘惑時，在校門口轉角，我應該",
+    "type": "choice",
+    "answerMode": "點選選項",
+    "options": [
+      "開心地拿來玩",
+      "假裝沒看到快速走過",
+      "跟對方回家"
+    ],
+    "correctCriteria": "選擇符合情境的適當做法",
+    "completionCriteria": "能選出合宜的做法並簡要說明理由",
+    "scaffolds": [
+      {
+        "level": 1,
+        "text": "再讀一次題目，圈出關鍵字。這題在練習「界線與自我保護」。"
+      },
+      {
+        "level": 2,
+        "text": "把選項縮成兩個，哪一個比較安全／合適？",
+        "reduceOptionsTo": 2
+      },
+      {
+        "level": 3,
+        "text": "老師先示範一次，我們再一起做一次。"
+      }
+    ]
+  },
+  {
+    "id": "A-S3-01",
+    "deck": "A",
+    "themeId": "S3",
+    "scenario": "看見同學或師長時，要快速經過當作不認識",
+    "type": "truefalse",
+    "answerMode": "點選選項",
+    "correctCriteria": "能正確判斷該行為是否合宜",
+    "completionCriteria": "能正確判斷對錯並簡要說明理由",
+    "scaffolds": [
+      {
+        "level": 1,
+        "text": "想一想，這樣做的話會發生什麼事？"
+      },
+      {
+        "level": 2,
+        "text": "如果是你的好朋友這樣做，你會提醒他什麼？"
+      },
+      {
+        "level": 3,
+        "text": "老師說一次正確的做法，你跟著說一次。"
+      }
+    ]
+  },
+  {
+    "id": "A-S3-02",
+    "deck": "A",
+    "themeId": "S3",
+    "scenario": "當想加入同學的遊戲時要拍拍肩膀並問「我可以一起玩嗎？」",
+    "type": "truefalse",
+    "answerMode": "點選選項",
+    "correctCriteria": "能正確判斷該行為是否合宜",
+    "completionCriteria": "能正確判斷對錯並簡要說明理由",
+    "scaffolds": [
+      {
+        "level": 1,
+        "text": "想一想，這樣做的話會發生什麼事？"
+      },
+      {
+        "level": 2,
+        "text": "如果是你的好朋友這樣做，你會提醒他什麼？"
+      },
+      {
+        "level": 3,
+        "text": "老師說一次正確的做法，你跟著說一次。"
+      }
+    ]
+  },
+  {
+    "id": "A-S3-03",
+    "deck": "A",
+    "themeId": "S3",
+    "scenario": "當上課到一半文具出狀況時，在座位上發現橡皮擦被搶走了，要默默忍下。",
+    "type": "truefalse",
+    "answerMode": "點選選項",
+    "correctCriteria": "能正確判斷該行為是否合宜",
+    "completionCriteria": "能正確判斷對錯並簡要說明理由",
+    "scaffolds": [
+      {
+        "level": 1,
+        "text": "想一想，這樣做的話會發生什麼事？"
+      },
+      {
+        "level": 2,
+        "text": "如果是你的好朋友這樣做，你會提醒他什麼？"
+      },
+      {
+        "level": 3,
+        "text": "老師說一次正確的做法，你跟著說一次。"
+      }
+    ]
+  },
+  {
+    "id": "A-S3-04",
+    "deck": "A",
+    "themeId": "S3",
+    "scenario": "當別人跟你說話時，要看著對方的眼睛並點頭回應",
+    "type": "truefalse",
+    "answerMode": "點選選項",
+    "correctCriteria": "能正確判斷該行為是否合宜",
+    "completionCriteria": "能正確判斷對錯並簡要說明理由",
+    "scaffolds": [
+      {
+        "level": 1,
+        "text": "想一想，這樣做的話會發生什麼事？"
+      },
+      {
+        "level": 2,
+        "text": "如果是你的好朋友這樣做，你會提醒他什麼？"
+      },
+      {
+        "level": 3,
+        "text": "老師說一次正確的做法，你跟著說一次。"
+      }
+    ]
+  },
+  {
+    "id": "A-S3-05",
+    "deck": "A",
+    "themeId": "S3",
+    "scenario": "當同學跌倒在地上哭泣時，在走廊上我應該",
+    "type": "choice",
+    "answerMode": "點選選項",
+    "options": [
+      "裝作沒看到走過去",
+      "走過去關心並問「你還好嗎？」",
+      "笑他走路不看路"
+    ],
+    "correctCriteria": "選擇符合情境的適當做法",
+    "completionCriteria": "能選出合宜的做法並簡要說明理由",
+    "scaffolds": [
+      {
+        "level": 1,
+        "text": "再讀一次題目，圈出關鍵字。這題在練習「人際互動」。"
+      },
+      {
+        "level": 2,
+        "text": "把選項縮成兩個，哪一個比較安全／合適？",
+        "reduceOptionsTo": 2
+      },
+      {
+        "level": 3,
+        "text": "老師先示範一次，我們再一起做一次。"
+      }
+    ]
+  },
+  {
+    "id": "A-S3-06",
+    "deck": "A",
+    "themeId": "S3",
+    "scenario": "當午餐發放水果時，在教室座位上拿到自己不喜歡吃的橘子時，我可以",
+    "type": "choice",
+    "answerMode": "點選選項",
+    "options": [
+      "大聲抱怨丟掉",
+      "禮貌問同學有沒有人想交換",
+      "直接放在地上"
+    ],
+    "correctCriteria": "選擇符合情境的適當做法",
+    "completionCriteria": "能選出合宜的做法並簡要說明理由",
+    "scaffolds": [
+      {
+        "level": 1,
+        "text": "再讀一次題目，圈出關鍵字。這題在練習「人際互動」。"
+      },
+      {
+        "level": 2,
+        "text": "把選項縮成兩個，哪一個比較安全／合適？",
+        "reduceOptionsTo": 2
+      },
+      {
+        "level": 3,
+        "text": "老師先示範一次，我們再一起做一次。"
+      }
+    ]
+  },
+  {
+    "id": "A-S3-07",
+    "deck": "A",
+    "themeId": "S3",
+    "scenario": "當放學排路隊的時候，在川堂隊伍中，前面同學不小心踩到我的腳，我應該",
+    "type": "choice",
+    "answerMode": "點選選項",
+    "options": [
+      "直接推他一把",
+      "生氣大吼",
+      "冷靜地說「請你小心一點」"
+    ],
+    "correctCriteria": "選擇符合情境的適當做法",
+    "completionCriteria": "能選出合宜的做法並簡要說明理由",
+    "scaffolds": [
+      {
+        "level": 1,
+        "text": "再讀一次題目，圈出關鍵字。這題在練習「人際互動」。"
+      },
+      {
+        "level": 2,
+        "text": "把選項縮成兩個，哪一個比較安全／合適？",
+        "reduceOptionsTo": 2
+      },
+      {
+        "level": 3,
+        "text": "老師先示範一次，我們再一起做一次。"
+      }
+    ]
+  },
+  {
+    "id": "A-S3-08",
+    "deck": "A",
+    "themeId": "S3",
+    "scenario": "當上台發表作品結束時，在講臺前台下同學給予掌聲，我應該",
+    "type": "choice",
+    "answerMode": "點選選項",
+    "options": [
+      "瞪他們一眼",
+      "鞠躬或點頭說「謝謝大家」",
+      "跑回座位"
+    ],
+    "correctCriteria": "選擇符合情境的適當做法",
+    "completionCriteria": "能選出合宜的做法並簡要說明理由",
+    "scaffolds": [
+      {
+        "level": 1,
+        "text": "再讀一次題目，圈出關鍵字。這題在練習「人際互動」。"
+      },
+      {
+        "level": 2,
+        "text": "把選項縮成兩個，哪一個比較安全／合適？",
+        "reduceOptionsTo": 2
+      },
+      {
+        "level": 3,
+        "text": "老師先示範一次，我們再一起做一次。"
+      }
+    ]
+  },
+  {
+    "id": "A-S4-01",
+    "deck": "A",
+    "themeId": "S4",
+    "scenario": "當學校辦理圖書借閱時，應該",
+    "type": "choice",
+    "answerMode": "點選選項",
+    "options": [
+      "大聲喧嘩",
+      "保持安靜"
+    ],
+    "correctCriteria": "選擇符合情境的適當做法",
+    "completionCriteria": "能選出合宜的做法並簡要說明理由",
+    "scaffolds": [
+      {
+        "level": 1,
+        "text": "再讀一次題目，圈出關鍵字。這題在練習「規則與情境判斷」。"
+      },
+      {
+        "level": 2,
+        "text": "把選項縮成兩個，哪一個比較安全／合適？"
+      },
+      {
+        "level": 3,
+        "text": "老師先示範一次，我們再一起做一次。"
+      }
+    ]
+  },
+  {
+    "id": "A-S4-02",
+    "deck": "A",
+    "themeId": "S4",
+    "scenario": "當上午第一節上課鐘聲響起後，在走廊玩耍時，學生應該做什麼動作",
+    "type": "choice",
+    "answerMode": "點選選項",
+    "options": [
+      "立刻回座位坐好",
+      "繼續在走廊奔跑"
+    ],
+    "correctCriteria": "選擇符合情境的適當做法",
+    "completionCriteria": "能選出合宜的做法並簡要說明理由",
+    "scaffolds": [
+      {
+        "level": 1,
+        "text": "再讀一次題目，圈出關鍵字。這題在練習「規則與情境判斷」。"
+      },
+      {
+        "level": 2,
+        "text": "把選項縮成兩個，哪一個比較安全／合適？"
+      },
+      {
+        "level": 3,
+        "text": "老師先示範一次，我們再一起做一次。"
+      }
+    ]
+  },
+  {
+    "id": "A-S4-03",
+    "deck": "A",
+    "themeId": "S4",
+    "scenario": "當下課時間準備去福利社時，在濕滑的走廊上跑步是否安全，並說出正確的做法（用走的慢慢移動）",
+    "type": "open",
+    "answerMode": "口語表達",
+    "correctCriteria": "回答內容切題且合乎情境",
+    "completionCriteria": "能說出具體且合適的做法或想法",
+    "scaffolds": [
+      {
+        "level": 1,
+        "text": "這題在問你「怎麼做」，不是「對或錯」。"
+      },
+      {
+        "level": 2,
+        "text": "可以這樣開始：「我覺得……」「我可以……」"
+      },
+      {
+        "level": 3,
+        "text": "老師先講一個做法，你再想一個不一樣的。"
+      }
+    ]
+  },
+  {
+    "id": "A-S4-04",
+    "deck": "A",
+    "themeId": "S4",
+    "scenario": "看見地上有垃圾時，應該",
+    "type": "choice",
+    "answerMode": "點選選項",
+    "options": [
+      "撿起來丟進垃圾桶",
+      "當作沒有看到，直接經過"
+    ],
+    "correctCriteria": "選擇符合情境的適當做法",
+    "completionCriteria": "能選出合宜的做法並簡要說明理由",
+    "scaffolds": [
+      {
+        "level": 1,
+        "text": "再讀一次題目，圈出關鍵字。這題在練習「規則與情境判斷」。"
+      },
+      {
+        "level": 2,
+        "text": "把選項縮成兩個，哪一個比較安全／合適？"
+      },
+      {
+        "level": 3,
+        "text": "老師先示範一次，我們再一起做一次。"
+      }
+    ]
+  },
+  {
+    "id": "A-S4-05",
+    "deck": "A",
+    "themeId": "S4",
+    "scenario": "當營養午餐時間剛開始時，在盛飯區排隊時，正確的行為是",
+    "type": "choice",
+    "answerMode": "點選選項",
+    "options": [
+      "依序排隊不插隊",
+      "推擠前面的同學搶先拿"
+    ],
+    "correctCriteria": "選擇符合情境的適當做法",
+    "completionCriteria": "能選出合宜的做法並簡要說明理由",
+    "scaffolds": [
+      {
+        "level": 1,
+        "text": "再讀一次題目，圈出關鍵字。這題在練習「規則與情境判斷」。"
+      },
+      {
+        "level": 2,
+        "text": "把選項縮成兩個，哪一個比較安全／合適？"
+      },
+      {
+        "level": 3,
+        "text": "老師先示範一次，我們再一起做一次。"
+      }
+    ]
+  },
+  {
+    "id": "A-S4-06",
+    "deck": "A",
+    "themeId": "S4",
+    "scenario": "當電腦課老師正在講台上說明時，在電腦教室座位上，正確的舉動是",
+    "type": "choice",
+    "answerMode": "點選選項",
+    "options": [
+      "戴上耳機聽音樂",
+      "專心看螢幕聽老師指導"
+    ],
+    "correctCriteria": "選擇符合情境的適當做法",
+    "completionCriteria": "能選出合宜的做法並簡要說明理由",
+    "scaffolds": [
+      {
+        "level": 1,
+        "text": "再讀一次題目，圈出關鍵字。這題在練習「規則與情境判斷」。"
+      },
+      {
+        "level": 2,
+        "text": "把選項縮成兩個，哪一個比較安全／合適？"
+      },
+      {
+        "level": 3,
+        "text": "老師先示範一次，我們再一起做一次。"
+      }
+    ]
+  },
+  {
+    "id": "A-S4-07",
+    "deck": "A",
+    "themeId": "S4",
+    "scenario": "當體育課結束準備回教室時，在樓梯口，我們應該",
+    "type": "choice",
+    "answerMode": "點選選項",
+    "options": [
+      "一個接一個靠右走樓梯",
+      "從樓梯扶手往下溜滑梯"
+    ],
+    "correctCriteria": "選擇符合情境的適當做法",
+    "completionCriteria": "能選出合宜的做法並簡要說明理由",
+    "scaffolds": [
+      {
+        "level": 1,
+        "text": "再讀一次題目，圈出關鍵字。這題在練習「規則與情境判斷」。"
+      },
+      {
+        "level": 2,
+        "text": "把選項縮成兩個，哪一個比較安全／合適？"
+      },
+      {
+        "level": 3,
+        "text": "老師先示範一次，我們再一起做一次。"
+      }
+    ]
+  },
+  {
+    "id": "A-S4-08",
+    "deck": "A",
+    "themeId": "S4",
+    "scenario": "當美術課使用完剪刀時，在美勞教室桌面上，正確的收納方式是",
+    "type": "choice",
+    "answerMode": "點選選項",
+    "options": [
+      "直接亂丟在桌上",
+      "收進筆袋或歸還工具箱"
+    ],
+    "correctCriteria": "選擇符合情境的適當做法",
+    "completionCriteria": "能選出合宜的做法並簡要說明理由",
+    "scaffolds": [
+      {
+        "level": 1,
+        "text": "再讀一次題目，圈出關鍵字。這題在練習「規則與情境判斷」。"
+      },
+      {
+        "level": 2,
+        "text": "把選項縮成兩個，哪一個比較安全／合適？"
+      },
+      {
+        "level": 3,
+        "text": "老師先示範一次，我們再一起做一次。"
+      }
+    ]
+  },
+  {
+    "id": "A-S5-01",
+    "deck": "A",
+    "themeId": "S5",
+    "scenario": "和同學合作完成任務時，應該對彼此說「__________」",
+    "type": "perform",
+    "answerMode": "動作演練",
+    "correctCriteria": "動作或語氣符合情境示範",
+    "completionCriteria": "能實際做出或說出合宜的表達",
+    "scaffolds": [
+      {
+        "level": 1,
+        "text": "想想看，這個時候可以說什麼話？"
+      },
+      {
+        "level": 2,
+        "text": "照著這個句型說一次：「謝謝你……」"
+      },
+      {
+        "level": 3,
+        "text": "老師示範動作與語氣，學生跟著做一次。"
+      }
+    ]
+  },
+  {
+    "id": "A-S5-02",
+    "deck": "A",
+    "themeId": "S5",
+    "scenario": "當同組同學完成任務時，對他說「_____________」",
+    "type": "perform",
+    "answerMode": "動作演練",
+    "correctCriteria": "動作或語氣符合情境示範",
+    "completionCriteria": "能實際做出或說出合宜的表達",
+    "scaffolds": [
+      {
+        "level": 1,
+        "text": "想想看，這個時候可以說什麼話？"
+      },
+      {
+        "level": 2,
+        "text": "照著這個句型說一次：「謝謝你……」"
+      },
+      {
+        "level": 3,
+        "text": "老師示範動作與語氣，學生跟著做一次。"
+      }
+    ]
+  },
+  {
+    "id": "A-S5-03",
+    "deck": "A",
+    "themeId": "S5",
+    "scenario": "當大隊接力練習結束時，在操場跑道旁，看見組員拿水壺給你時，要說「___________」。",
+    "type": "perform",
+    "answerMode": "動作演練",
+    "correctCriteria": "動作或語氣符合情境示範",
+    "completionCriteria": "能實際做出或說出合宜的表達",
+    "scaffolds": [
+      {
+        "level": 1,
+        "text": "想想看，這個時候可以說什麼話？"
+      },
+      {
+        "level": 2,
+        "text": "照著這個句型說一次：「謝謝你……」"
+      },
+      {
+        "level": 3,
+        "text": "老師示範動作與語氣，學生跟著做一次。"
+      }
+    ]
+  },
+  {
+    "id": "A-S5-04",
+    "deck": "A",
+    "themeId": "S5",
+    "scenario": "當躲避球競賽結束，比賽輸了時，向贏得比賽的組員說「________」。",
+    "type": "perform",
+    "answerMode": "動作演練",
+    "correctCriteria": "動作或語氣符合情境示範",
+    "completionCriteria": "能實際做出或說出合宜的表達",
+    "scaffolds": [
+      {
+        "level": 1,
+        "text": "想想看，這個時候可以說什麼話？"
+      },
+      {
+        "level": 2,
+        "text": "照著這個句型說一次：「謝謝你……」"
+      },
+      {
+        "level": 3,
+        "text": "老師示範動作與語氣，學生跟著做一次。"
+      }
+    ]
+  },
+  {
+    "id": "A-S5-05",
+    "deck": "A",
+    "themeId": "S5",
+    "scenario": "當桌遊競賽進行到一半時，在地墊上，輪到自己擲骰子時要確實遵守順序不搶快。",
+    "type": "truefalse",
+    "answerMode": "點選選項",
+    "correctCriteria": "能正確判斷該行為是否合宜",
+    "completionCriteria": "能正確判斷對錯並簡要說明理由",
+    "scaffolds": [
+      {
+        "level": 1,
+        "text": "想一想，這樣做的話會發生什麼事？"
+      },
+      {
+        "level": 2,
+        "text": "如果是你的好朋友這樣做，你會提醒他什麼？"
+      },
+      {
+        "level": 3,
+        "text": "老師說一次正確的做法，你跟著說一次。"
+      }
+    ]
+  },
+  {
+    "id": "A-S5-06",
+    "deck": "A",
+    "themeId": "S5",
+    "scenario": "當分組掃地工作分配時，在教室後面，主動承擔倒垃圾或掃地的任務不推託。",
+    "type": "truefalse",
+    "answerMode": "點選選項",
+    "correctCriteria": "能正確判斷該行為是否合宜",
+    "completionCriteria": "能正確判斷對錯並簡要說明理由",
+    "scaffolds": [
+      {
+        "level": 1,
+        "text": "想一想，這樣做的話會發生什麼事？"
+      },
+      {
+        "level": 2,
+        "text": "如果是你的好朋友這樣做，你會提醒他什麼？"
+      },
+      {
+        "level": 3,
+        "text": "老師說一次正確的做法，你跟著說一次。"
+      }
+    ]
+  },
+  {
+    "id": "A-S5-07",
+    "deck": "A",
+    "themeId": "S5",
+    "scenario": "當老師宣佈分組討論主題時，在座位小組中，不用聽從組長的分配，輪流擔任工作。",
+    "type": "truefalse",
+    "answerMode": "點選選項",
+    "correctCriteria": "能正確判斷該行為是否合宜",
+    "completionCriteria": "能正確判斷對錯並簡要說明理由",
+    "scaffolds": [
+      {
+        "level": 1,
+        "text": "想一想，這樣做的話會發生什麼事？"
+      },
+      {
+        "level": 2,
+        "text": "如果是你的好朋友這樣做，你會提醒他什麼？"
+      },
+      {
+        "level": 3,
+        "text": "老師說一次正確的做法，你跟著說一次。"
+      }
+    ]
+  },
+  {
+    "id": "A-S5-08",
+    "deck": "A",
+    "themeId": "S5",
+    "scenario": "當分組進行自然實驗時，在科學教室裡，可以搶先拿取或發放材料給組員。",
+    "type": "truefalse",
+    "answerMode": "點選選項",
+    "correctCriteria": "能正確判斷該行為是否合宜",
+    "completionCriteria": "能正確判斷對錯並簡要說明理由",
+    "scaffolds": [
+      {
+        "level": 1,
+        "text": "想一想，這樣做的話會發生什麼事？"
+      },
+      {
+        "level": 2,
+        "text": "如果是你的好朋友這樣做，你會提醒他什麼？"
+      },
+      {
+        "level": 3,
+        "text": "老師說一次正確的做法，你跟著說一次。"
+      }
+    ]
+  }
+]

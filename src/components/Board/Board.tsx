@@ -31,7 +31,7 @@ export function Board({ state }: { state: GameState }) {
   const idle = state.phase === 'IDLE';
   const on = PIP[displayDie] || [];
   const hintline =
-    idle ? '點擊按鈕擲骰子！' : state.phase === 'TURN_END' ? '按左邊的「換下一位」繼續' : '進行中……';
+    idle ? '點擊按鈕擲骰子！' : state.phase === 'TURN_END' ? state.players.length === 1 ? '按「下一回合」繼續' : '按「換下一位」繼續' : '進行中……';
 
   useEffect(() => {
     if (!floatScore) return;

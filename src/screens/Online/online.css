@@ -1,0 +1,121 @@
+.online-page {
+  --room-ink:#173f38;
+  --room-muted:#36594f;
+  --room-edge:#b9d2c9;
+  --room-paper:#f7fbf8;
+  max-width: 1260px;
+  margin: auto;
+  padding: clamp(16px, 3vw, 36px);
+  color: var(--room-ink);
+}
+.online-page h1, .online-page h2, .online-page h3, .online-page p { margin: 0; }
+.online-top, .online-room-bar, .online-row, .online-actions, .online-view-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.online-top, .online-row { justify-content: space-between; }
+.online-top {
+  margin-bottom: 20px;
+  padding: 14px;
+  border: 1px solid var(--room-edge);
+  border-radius: 16px;
+  background: var(--room-paper);
+}
+.online-top > a {
+  color: #164c41;
+  background: #ebf8f1;
+  padding: 12px;
+  border-radius: 12px;
+  font-weight: 700;
+}
+.online-kicker { font-weight: 750; color: var(--room-muted); }
+.online-top h1 { line-height: 1.2; margin-top: 4px; }
+.online-entry, .online-game { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:16px; align-items:start; }
+.online-game { grid-template-columns:minmax(0, 1.8fr) minmax(275px, 1fr); }
+.online-panel {
+  display:grid;
+  align-content:start;
+  gap:12px;
+  min-width:0;
+  padding:clamp(14px, 2vw, 24px);
+  border:1px solid var(--room-edge);
+  border-radius:18px;
+  background:var(--room-paper);
+  box-shadow:0 4px 0 #b9d2c96b;
+}
+.online-panel h2 { font-size: 1.25rem; }
+.online-panel label { font-weight: 700; }
+.online-stack { display:grid; gap:16px; min-width:0; }
+.online-page button {
+  min-height:48px;
+  padding:9px 15px;
+  border:1px solid transparent;
+  background:#176454;
+  color:#fff;
+  font:inherit;
+  font-weight:750;
+  border-radius:12px;
+  cursor:pointer;
+}
+.online-page button.online-secondary, .online-view-controls button { background:#e3f3eb; border-color:#a7c7ba; color:#173f38; }
+.online-page button:disabled { cursor:default; opacity:.56; }
+.online-page :is(button,a,input,select):focus-visible { outline:3px solid #2257ab; outline-offset:3px; }
+.online-panel :is(input:not([type]),input[type=text],select) {
+  width:100%;
+  min-height:48px;
+  padding:8px 10px;
+  background:white;
+  color:#173f38;
+  font:inherit;
+  border:1px solid #65877e;
+  border-radius:9px;
+}
+.online-room-bar { background:#e9f4ed; border:1px solid var(--room-edge); border-radius:12px; padding:10px 14px; margin-bottom:16px; }
+.online-code { font-family:ui-monospace, monospace; letter-spacing:.09em; }
+.online-alert { color:#7d2020; background:#fff2ed; padding:12px; border-radius:10px; }
+.online-page > .online-alert { margin:12px 0; }
+.online-muted { color:var(--room-muted); }
+.online-map {
+  border:1px solid var(--room-edge);
+  background:linear-gradient(#d8eee6,#eee9d6);
+  border-radius:16px;
+  overflow:hidden;
+}
+.online-canvas { height:clamp(255px, 48vw, 480px); }
+.online-canvas canvas { display:block; }
+.online-view-controls { justify-content:center; padding:0 8px 8px; }
+.online-motion { display:flex; gap:8px; align-items:center; min-height:44px; }
+.online-players { list-style:none; padding:0; margin:0; }
+.online-players li {
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+  align-items:center;
+  min-height:43px;
+  padding:6px 8px;
+  border-bottom:1px solid #d9e7e1;
+  overflow-wrap:anywhere;
+}
+.online-players li strong { flex:1 1 auto; }
+.online-active { background:#e1f3e9; border-radius:8px; }
+.online-dot { width:13px; height:13px; border-radius:50%; flex:none; }
+.online-turn { font-weight:750; }
+.online-scenario, .online-hint { padding:12px; border-radius:10px; background:#fbf1d8; color:#4f3b20; }
+.online-scenario { font-size:1.13rem; line-height:1.5; font-weight:700; }
+.online-fieldset { min-inline-size:0; border:1px solid var(--room-edge); padding:8px 12px; border-radius:10px; }
+.online-choice { display:flex; align-items:center; gap:8px; min-height:48px; }
+.online-options { margin:0; padding-inline-start:25px; }
+.online-picks { display:grid; gap:10px; }
+.online-leave { margin-top:18px; }
+.online-flat-board { display:grid; grid-template:repeat(8, 1fr) / repeat(8, 1fr); gap:3px; aspect-ratio:1; padding:8px; }
+.online-flat-board > span { font-size:clamp(9px, 1.4vw, 14px); border-radius:4px; display:grid; place-items:center; }
+@media (max-width: 780px) {
+  .online-game { grid-template-columns:minmax(0,1fr); }
+  .online-canvas { height:clamp(245px, 67vw, 410px); }
+}
+@media (max-width: 550px) {
+  .online-entry { grid-template-columns:minmax(0,1fr); }
+  .online-page { padding:12px; }
+}

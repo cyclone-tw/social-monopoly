@@ -50,7 +50,7 @@ export function GameScreen() {
     <main id="game">
       <aside className="side">
         <div className="clay lbcard">
-          <h2><Icon name="trophy" size={22} />玩家排行榜</h2>
+          <h2><Icon name="trophy" size={22} />{state.players.length === 1 ? '我的任務進度' : '玩家排行榜'}</h2>
           <div className="progress">
             <div className="row">
               <span id="turnLabel">印章 {got} / {need}　·　第 {state.turn} / {total} 回合</span>
@@ -67,12 +67,12 @@ export function GameScreen() {
             >
               <i style={{ width: pct + '%' }} />
             </div>
-            <p className="goal"><Icon name="stamp" size={15} />全部人集滿五色印章就結束遊戲</p>
+            <p className="goal"><Icon name="stamp" size={15} />{state.players.length === 1 ? '集滿五色印章就結束遊戲' : '全部人集滿五色印章就結束遊戲'}</p>
           </div>
           <Leaderboard state={state} />
           <div className="sidebtns">
             <button className="btn danger" disabled={state.phase !== 'TURN_END'} onClick={endTurn}>
-              <Icon name="next" size={24} />換下一位
+              <Icon name="next" size={24} />{state.players.length === 1 ? '下一回合' : '換下一位'}
             </button>
           </div>
           <div className="tinybar">

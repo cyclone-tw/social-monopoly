@@ -86,7 +86,7 @@ export interface ScoringWeights {
 
 export interface GameConfig {
   deck: DeckKey;
-  playerCount: 2 | 3 | 4;
+  playerCount: 1 | 2 | 3 | 4;
   endCondition: {
     type: 'allStamps';
     turnLimit?: number;

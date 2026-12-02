@@ -5,10 +5,10 @@
 ## 開發
 
 ```bash
-npm install
-npm run dev      # 開發伺服器
-npm run build    # 型別檢查 + 正式建置（輸出於 dist/）
-npm run preview  # 預覽正式建置結果
+pnpm install --frozen-lockfile --ignore-scripts
+pnpm run dev      # 開發伺服器
+pnpm run build    # GitHub Pages 建置
+pnpm test         # 遊戲規則與骰面驗證
 ```
 
 ## 專案結構
@@ -37,4 +37,19 @@ src/
 - 圖卡題（picture）的圖片上傳／壓縮管線（可透過 JSON 匯入內嵌 dataURL 圖片）
 - 任務卡列印 PDF
 - 編輯器每 10 秒自動草稿暫存
-- 連線多人對戰（架構已預留 Repository 介面）
+## 跨裝置連線
+
+教師開房、學生用自己的裝置和代號加入。每間房間預設可有 10 位學生，教師另有觀察席。學生輪流擲骰、選擇答案或口頭分享，教師在自己的畫面給回饋。房間狀態保留 24 小時。
+
+本機以 Cloudflare Wrangler 啟動完整版：
+
+```bash
+pnpm run build:worker
+wrangler dev
+```
+
+在網頁點「進入跨裝置房間」。用不同瀏覽器工作階段分別開教師與學生畫面。可執行 `node server/smoke.mjs http://127.0.0.1:8787` 驗證十人入座、同步遊玩與重連。
+
+正式部署使用 `wrangler.jsonc`，在有 Workers 與 SQLite Durable Objects 權限的 Cloudflare 帳號部署。調整 `vars.PLAYER_LIMIT` 後重新部署會改變新房間的容量。舊房間保留原本的容量。靜態 GitHub Pages 版維持單人與 2 至 4 人同機遊玩。
+
+詳見[跨裝置房間驗收規劃](docs/plans/online-rooms.md)。

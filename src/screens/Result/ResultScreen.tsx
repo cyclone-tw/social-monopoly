@@ -13,6 +13,7 @@ export function ResultScreen({ onPlayAgain, onHome }: { onPlayAgain: () => void;
 
   if (!state) return null;
   const byStamps = lastResult?.endReason === 'stamps';
+  const solo = state.players.length === 1;
   const rk = ranked(state.players);
   const podium = rk.slice(0, 3);
   const ordered = podium.length === 3 ? [podium[1], podium[0], podium[2]] : podium;
@@ -22,9 +23,9 @@ export function ResultScreen({ onPlayAgain, onHome }: { onPlayAgain: () => void;
     <main id="result">
       <header className="hero">
         <div className="badge"><Icon name="trophy" size={48} /></div>
-        <h1>遊戲結束！</h1>
+        <h1>{solo ? '我的任務成果' : '遊戲結束！'}</h1>
         <p>
-          {byStamps ? '所有玩家都集滿五色印章了' : lastResult?.endReason === 'manual' ? '教師手動結束本局' : '達到回合上限，依已完成的主題數量結算'}
+          {byStamps ? (solo ? '你集滿五色印章了' : '所有玩家都集滿五色印章了') : lastResult?.endReason === 'manual' ? '教師手動結束本局' : '達到回合上限，依已完成的主題數量結算'}
           　·　共 {state.turn} 回合 · {state.config.deck} 卷
         </p>
       </header>
@@ -34,7 +35,7 @@ export function ResultScreen({ onPlayAgain, onHome }: { onPlayAgain: () => void;
           const i = rk.indexOf(p);
           return (
             <div className={'pod' + (i === 0 ? ' p1' : '')} key={p.id}>
-              <div className="medal" style={{ borderColor: MEDAL[i] || 'var(--line)', color: MEDAL[i] || 'var(--muted)' }}>{i + 1}</div>
+              {!solo && <div className="medal" style={{ borderColor: MEDAL[i] || 'var(--line)', color: MEDAL[i] || 'var(--muted)' }}>{i + 1}</div>}
               <div className="fa"><Avatar id={p.avatarId} size={58} /></div>
               <div className="nm">{p.name}</div>
               <div className="sc">{p.score}</div>
@@ -50,7 +51,7 @@ export function ResultScreen({ onPlayAgain, onHome }: { onPlayAgain: () => void;
           <caption className="sr">最終成績表</caption>
           <thead>
             <tr>
-              <th scope="col">名次</th>
+              {!solo && <th scope="col">名次</th>}
               <th scope="col">玩家</th>
               <th scope="col">任務護照</th>
               <th scope="col" style={{ textAlign: 'right' }}>印章</th>
@@ -62,7 +63,7 @@ export function ResultScreen({ onPlayAgain, onHome }: { onPlayAgain: () => void;
           <tbody>
             {rk.map((p, i) => (
               <tr key={p.id}>
-                <td className="n">{i + 1}</td>
+                {!solo && <td className="n">{i + 1}</td>}
                 <td><span className="pl"><Avatar id={p.avatarId} size={32} />{p.name}</span></td>
                 <td><Passport player={p} themeNames={state.themeNames} /></td>
                 <td className="n">{stampCount(p)} / 5</td>

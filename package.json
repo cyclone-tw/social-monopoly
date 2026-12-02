@@ -6,21 +6,26 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "lint": "oxlint",
-    "preview": "vite preview"
+    "lint": "oxlint src server",
+    "preview": "vite preview",
+    "build:worker": "tsc -b && vite build --mode worker",
+    "test": "node --test server/*.test.mjs"
   },
   "dependencies": {
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
+    "three": "0.169.0",
     "zustand": "^5.0.15"
   },
   "devDependencies": {
     "@types/node": "^24.13.3",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.4",
+    "@types/three": "0.169.0",
     "@vitejs/plugin-react": "^4.7.0",
     "oxlint": "^1.79.0",
     "typescript": "~6.0.2",
     "vite": "^6.4.3"
-  }
+  },
+  "packageManager": "pnpm@11.10.0"
 }

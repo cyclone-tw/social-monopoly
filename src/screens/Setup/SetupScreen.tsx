@@ -14,7 +14,7 @@ interface PlayerCfg {
 
 const DEFAULT_AVATARS = ['dog', 'bear', 'rabbit', 'cat'];
 
-export function SetupScreen({ onPlay, onTeacher }: { onPlay: () => void; onTeacher: () => void }) {
+export function SetupScreen({ onPlay, onTeacher, onlineEnabled }: { onPlay: () => void; onTeacher: () => void; onlineEnabled?: boolean }) {
   const newGame = useGameStore((s) => s.newGame);
   const resumeIfAny = useGameStore((s) => s.resumeIfAny);
   const reduceMotion = useGameStore((s) => s.reduceMotion);
@@ -23,7 +23,7 @@ export function SetupScreen({ onPlay, onTeacher }: { onPlay: () => void; onTeach
   const decks = useMemo(() => listAllDecks(), []);
   const saved = useMemo(() => loadSession(), []);
   const [deckKey, setDeckKey] = useState(decks[0]?.key ?? 'A');
-  const [count, setCount] = useState<2 | 3 | 4>(4);
+  const [count, setCount] = useState<1 | 2 | 3 | 4>(2);
   const [players, setPlayers] = useState<PlayerCfg[]>(
     DEFAULT_AVATARS.map((a) => ({ name: '', avatarId: a })),
   );
@@ -71,6 +71,10 @@ export function SetupScreen({ onPlay, onTeacher }: { onPlay: () => void; onTeach
       </header>
 
       <div className="setgrid">
+        {onlineEnabled && <section className="clay sec">
+          <h2>每人一台，一起玩</h2>
+          <a className="btn accent" href="?online=1">進入跨裝置房間</a>
+        </section>}
         {saved && (
           <section className="clay sec resume">
             <div style={{ flex: 1, minWidth: 220 }}>
@@ -132,8 +136,8 @@ export function SetupScreen({ onPlay, onTeacher }: { onPlay: () => void; onTeach
         <section className="clay sec">
           <h2 className="eyebrow"><Icon name="users" size={18} />第 2 步　選玩家人數</h2>
           <div className="opts" role="group" aria-label="玩家人數">
-            {[2, 3, 4].map((n) => (
-              <button key={n} className="opt" aria-pressed={count === n} onClick={() => setCount(n as 2 | 3 | 4)}>
+            {([1, 2, 3, 4] as const).map((n) => (
+              <button key={n} className="opt" aria-pressed={count === n} onClick={() => setCount(n)}>
                 <span className="tick"><Icon name="check" size={16} /></span>
                 <span>{n} 人</span>
               </button>

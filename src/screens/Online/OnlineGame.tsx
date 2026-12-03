@@ -392,7 +392,8 @@ function TaskPanel({ game, isHost, shared, yourTurn, enabled, send, shakeKey }: 
         </div>
       </div>
       <div className={'online-task-body' + (card.image ? ' has-scene' : '')}>
-      {card.image && <img className="online-scene" src={card.image} alt="" />}
+      {card.image && <img className="online-scene" src={card.image} alt="" referrerPolicy="no-referrer"
+        onError={(event) => { event.currentTarget.hidden = true; }} />}
       <div className="online-task-main">
       <div className="online-says"><p className="online-scenario">{card.scenario}</p><SpeakButton text={card.scenario} label="朗讀題目" /></div>
 

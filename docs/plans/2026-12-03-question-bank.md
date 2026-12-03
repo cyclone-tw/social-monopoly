@@ -36,15 +36,24 @@
 
 | 步 | 內容 | 狀態 |
 | --- | --- | --- |
-| 1 | 試玩版：拿掉本機教師後台，回合數移到開局 | 本 PR |
-| 2 | 老師自己的 GAS：範本試算表、GAS 殼、首頁「我的試算表」與套組切換、圖片網址欄 | 未開始 |
+| 1 | 試玩版：拿掉本機教師後台，回合數移到開局 | 完成（#11） |
+| 2 | 老師自己的 GAS：範本試算表、GAS 殼、首頁「我的試算表」與套組切換、圖片網址欄 | 進行中 |
 | 3 | 平台後台（只有 Cyclone）：套組清單、從試算表匯入、上下架、授權老師名單；授權老師開房可選平台套組 | 未開始 |
 | 4 | 貢獻度：套組顯示貢獻者、後台統計 | 未開始 |
 
-## 開工前要查證
+## 第二步的做法（已實作）
 
-- GAS 網頁應用程式讓別的網站的瀏覽器直接讀（跨網域）是否可行、老師部署時會看到哪些授權畫面。
-- 雲端硬碟「知道連結的人可檢視」的圖片，用哪種網址才能直接顯示在網頁裡（Google 改過規則，要實測）。
+- 老師的 GAS 殼：`public/gas/social-monopoly-sheet.gs`（`@OnlyCurrentDoc`，只讀這份試算表、不寫入）；回傳 `{ app: 'social-monopoly-sheet', v: 1, title, sets: [{ name, headers, rows }] }`。
+- 題目整理：`src/domain/sheetDeck.ts`（欄位對應、看不懂的列記下「第幾列：原因」、雲端硬碟分享連結轉成圖片網址）；讀取：`src/lib/sheetSource.ts`。
+- 說明頁 `public/sheet-guide.html`、範本 `public/templates/social-monopoly-sheet-template.csv`（由 `scripts/build-sheet-template.py` 從 A 卷產生）。
+
+## 查證結果
+
+- GAS 網頁應用程式跨網站讀取：可以。2026-12-03 從正式站網域對一個既有的 GAS 網頁應用程式 `fetch`，轉址到 `script.googleusercontent.com` 後拿到 JSON（`type: cors`）。
+- 雲端硬碟圖片：`https://lh3.googleusercontent.com/d/<檔案ID>=w1200` 與 `drive.google.com/thumbnail?id=<ID>&sz=w1200` 在正式站網域都能顯示；`uc?export=view` 不行。不公開的檔案三種都拿到登入頁。程式用 lh3。
+- 還沒實測：老師從零照說明頁部署一次 GAS（授權畫面的實際用字）。
+
+## 開工前要查證（第三步）
 - 平台後台的擁有者身分：Cyclone 的 Google 帳號寫在 Worker 的 secret，不進 git。
 - 平台題庫存放：沿用 Durable Objects（SQLite），估算容量與費用後再定。
 

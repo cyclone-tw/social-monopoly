@@ -3,8 +3,11 @@ import type { ReactNode } from 'react';
 import { Icon } from '../../components/common/Icon';
 import { DEFAULT_PETS, PET_GROUPS, PET_NAME, petGroupOf, petIcon } from '../../domain/pets';
 import { SLOTS, SLOT_ICON } from '../../domain/themes.config';
-import { listAllDecks, getDeckCards, getDeckTitle } from '../../domain/deckRegistry';
+import { listAllDecks, getDeckCards, getDeckTitle, getThemeNamesForDeck } from '../../domain/deckRegistry';
 import type { BuiltinDeck } from '../../domain/deckRegistry';
+import { parseSheetSet } from '../../domain/sheetDeck';
+import type { SheetDeck } from '../../domain/sheetDeck';
+import { fetchSheetBook, savedSheetUrl, saveSheetUrl } from '../../lib/sheetSource';
 import { loadLocalGame, saveLocalGame, startLocalGame } from '../Online/localRoom';
 import type { LocalGame } from '../Online/localRoom';
 import { errorMessage } from '../Online/roomClient';
@@ -50,6 +53,12 @@ export function SetupScreen({ onStart, onlineEnabled }: { onStart: (game: LocalG
   const decks = useMemo(() => listAllDecks(), []);
   const [saved, setSaved] = useState(loadLocalGame);
   const [deckKey, setDeckKey] = useState<BuiltinDeck>('A');
+  // 題目從哪裡來：內建示範卷，或老師自己的試算表（GAS）。貼過網址就預設用試算表。
+  const [source, setSource] = useState<'demo' | 'sheet'>(() => savedSheetUrl() ? 'sheet' : 'demo');
+  const [sheetUrl, setSheetUrl] = useState(savedSheetUrl);
+  const [sheet, setSheet] = useState<{ title: string; decks: SheetDeck[] } | null>(null);
+  const [sheetState, setSheetState] = useState<{ loading: boolean; error: string }>({ loading: false, error: '' });
+  const [setIndex, setSetIndex] = useState(0);
   const [mode, setMode] = useState<Mode>('teacher');
   const [count, setCount] = useState<1 | 2 | 3 | 4>(2);
   const [turns, setTurns] = useState<(typeof TURN_CHOICES)[number]>(16);
@@ -71,7 +80,28 @@ export function SetupScreen({ onStart, onlineEnabled }: { onStart: (game: LocalG
 
   const activePlayers = players.slice(0, count);
   const taken = activePlayers.map((p) => p.avatarId);
-  const isB = deckKey === 'B';
+  const sheetDeck = source === 'sheet' ? sheet?.decks[setIndex] : undefined;
+  const themeNames = sheetDeck ? sheetDeck.themeNames : getThemeNamesForDeck(deckKey);
+
+  async function loadSheet(url = sheetUrl) {
+    setSheetState({ loading: true, error: '' });
+    try {
+      const book = await fetchSheetBook(url);
+      const decks = book.sets.map((set, i) => parseSheetSet(set, i));
+      setSheet({ title: book.title, decks });
+      setSetIndex(Math.max(0, decks.findIndex((d) => d.playable)));
+      saveSheetUrl(url.trim());
+      setSheetState({ loading: false, error: '' });
+    } catch (e) {
+      setSheetState({ loading: false, error: (e as Error).message });
+    }
+  }
+
+  // 選了「我的試算表」而且貼過網址：自動讀一次（每次打開首頁都重新讀，老師改了試算表就看得到）。
+  useEffect(() => {
+    if (source === 'sheet' && sheetUrl && !sheet && !sheetState.loading && !sheetState.error) void loadSheet();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [source]);
 
   const setName = (i: number, name: string) =>
     setPlayers((ps) => ps.map((p, idx) => (idx === i ? { ...p, name } : p)));
@@ -88,10 +118,20 @@ export function SetupScreen({ onStart, onlineEnabled }: { onStart: (game: LocalG
       setWarn('有玩家名字重複了，請改成不一樣的名字再開始。');
       return;
     }
+    if (source === 'sheet' && !sheetDeck) {
+      setWarn(sheetState.loading ? '試算表還在讀取中，請稍等一下。' : '請先讀取你的試算表，或改選示範題庫。');
+      return;
+    }
+    if (sheetDeck && !sheetDeck.playable) {
+      const missing = (['S1', 'S2', 'S3', 'S4', 'S5'] as const).filter((t) => !sheetDeck.countsByTheme[t]).map((t) => themeNames[t].name);
+      setWarn(`「${sheetDeck.name}」還缺這些主題的題目：${missing.join('、')}。每個主題至少要有一題才能開局。`);
+      return;
+    }
     try {
-      onStart(startLocalGame({
-        players: ps, deckKey, deckTitle: getDeckTitle(deckKey), mode, cards: getDeckCards(deckKey),
-        turns,
+      onStart(startLocalGame(sheetDeck ? {
+        players: ps, deckKey: 'custom:sheet', deckTitle: sheetDeck.name, themeNames: sheetDeck.themeNames, mode, cards: sheetDeck.cards, turns,
+      } : {
+        players: ps, deckKey, deckTitle: getDeckTitle(deckKey), mode, cards: getDeckCards(deckKey), turns,
       }));
       setWarn('');
     } catch (e) {
@@ -142,8 +182,40 @@ export function SetupScreen({ onStart, onlineEnabled }: { onStart: (game: LocalG
       <div className="setgrid home-setup" id="local-setup">
         <h2 className="home-setup-title">同一台輪流玩</h2>
         <section className="clay sec">
-          <h2 className="eyebrow"><Icon name="info" size={18} />第 1 步　選題庫卷別</h2>
-          <div className="opts" role="group" aria-label="題庫卷別">
+          <h2 className="eyebrow"><Icon name="info" size={18} />第 1 步　選題庫</h2>
+          <div className="pet-tabs source-tabs" role="group" aria-label="題目從哪裡來">
+            <button type="button" className="pet-tab" aria-pressed={source === 'demo'} onClick={() => setSource('demo')}>示範題庫</button>
+            <button type="button" className="pet-tab" aria-pressed={source === 'sheet'} onClick={() => setSource('sheet')}>我的試算表</button>
+          </div>
+          {source === 'sheet' ? <div className="sheet-source">
+            <form className="sheet-url" onSubmit={(event) => { event.preventDefault(); void loadSheet(); }}>
+              <label htmlFor="sheet-url">題庫網址（GAS 網頁應用程式）</label>
+              <div className="sheet-url-row">
+                <input id="sheet-url" type="url" inputMode="url" autoComplete="off" spellCheck={false} value={sheetUrl}
+                  placeholder="https://script.google.com/macros/s/……/exec" onChange={(event) => setSheetUrl(event.target.value)} />
+                <button type="submit" className="btn" disabled={sheetState.loading}>{sheetState.loading ? '讀取中…' : sheet ? '重新讀取' : '讀取'}</button>
+              </div>
+              <p className="sheet-help">還沒有自己的題庫？看 <a href={import.meta.env.BASE_URL + 'sheet-guide.html'} target="_blank" rel="noopener">怎麼用 Google 試算表做題庫</a>。網址只記在這台裝置。</p>
+            </form>
+            <p role="status" className={sheetState.error ? 'sheet-error' : 'sheet-status'}>
+              {sheetState.error || (sheet ? `已讀到「${sheet.title || '我的題庫'}」，共 ${sheet.decks.length} 個套組。` : '')}
+            </p>
+            {sheet && <div className="opts" role="group" aria-label="套組">
+              {sheet.decks.map((d, i) => (
+                <button key={i} className="opt" aria-pressed={setIndex === i} onClick={() => setSetIndex(i)}>
+                  <span className="tick"><Icon name="check" size={16} /></span>
+                  <span>
+                    {d.name}
+                    <span className="s">{d.cards.length} 題{d.contributors.length ? `・${d.contributors.slice(0, 3).join('、')}${d.contributors.length > 3 ? ' 等' : ''}分享` : ''}{!d.playable && '・⚠ 有主題還沒有題目'}</span>
+                  </span>
+                </button>
+              ))}
+            </div>}
+            {sheetDeck && sheetDeck.issues.length > 0 && <details className="sheet-issues">
+              <summary>「{sheetDeck.name}」有 {sheetDeck.issues.length} 個地方要改</summary>
+              <ul>{sheetDeck.issues.slice(0, 30).map((issue, i) => <li key={i}>第 {issue.row} 列：{issue.message}</li>)}</ul>
+            </details>}
+          </div> : <div className="opts" role="group" aria-label="題庫卷別">
             {decks.map((d) => (
               <button
                 key={d.key}
@@ -160,7 +232,7 @@ export function SetupScreen({ onStart, onlineEnabled }: { onStart: (game: LocalG
                 </span>
               </button>
             ))}
-          </div>
+          </div>}
           <div className="themerow">
             <span style={{ fontSize: 15, color: 'var(--muted)' }}>棋盤主題：</span>
             {SLOTS.map((s) => {
@@ -172,7 +244,7 @@ export function SetupScreen({ onStart, onlineEnabled }: { onStart: (game: LocalG
                   style={{ background: `var(--${k})`, color: `var(--${k}-ink)`, borderColor: `var(--${k}-edge)` }}
                 >
                   <Icon name={SLOT_ICON[s.id]} size={18} />
-                  {isB ? s.b : s.a}
+                  {themeNames[s.id].name}
                 </span>
               );
             })}

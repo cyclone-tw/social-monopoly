@@ -18,9 +18,10 @@ function addFont() {
   if (fontAdded || typeof document === 'undefined') return;
   fontAdded = true;
   const base = import.meta.env.BASE_URL;
-  const face = (name: string) => `@font-face { font-family: "SM Bpmf Kai ${name}"; src: url("${base}fonts/sm-bpmf-kai-${name.toLowerCase()}.woff2") format("woff2"); font-display: swap; }`;
+  const face = (name: string, range = '') => `@font-face { font-family: "SM Bpmf Kai ${name}"; src: url("${base}fonts/sm-bpmf-kai-${name.toLowerCase()}.woff2") format("woff2"); font-display: swap;${range} }`;
   const style = document.createElement('style');
-  style.textContent = face('Core') + '\n' + face('Common');
+  // common 檔只收漢字：英文字母、半形標點不會讓瀏覽器去下載它
+  style.textContent = face('Core') + '\n' + face('Common', ' unicode-range: U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF;');
   document.head.append(style);
 }
 
@@ -31,8 +32,12 @@ export function setZhuyin(value: boolean) {
   listeners.forEach((listener) => listener());
 }
 
+const subscribe = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
+const snapshot = () => on;
+const serverSnapshot = () => false;
+
 export function useZhuyin() {
-  const value = useSyncExternalStore((listener) => { listeners.add(listener); return () => listeners.delete(listener); }, () => on, () => false);
+  const value = useSyncExternalStore(subscribe, snapshot, serverSnapshot);
   if (value) addFont();
   return value;
 }

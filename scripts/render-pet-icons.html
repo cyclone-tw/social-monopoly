@@ -1,0 +1,35 @@
+<!doctype html><meta charset="utf-8">
+<!--
+  產生 public/pets/icons/*.webp（選角色用的 192px 動物圖示）。
+  用法：把本檔和 Kenney Cube Pets 的 GLB（models/animal-*.glb、models/Textures/colormap.png）、
+  node_modules/three（three/）放在同一個靜態伺服器目錄，伺服器要接受 POST /save/<id>（內容是 PNG data URL）並存檔；
+  在瀏覽器開本頁，跑完 window.done 會列出 24 隻。PNG 再用 cwebp -q 85 -alpha_q 100 轉成 webp。
+--><canvas id="c" width="192" height="192"></canvas>
+<script type="importmap">{"imports":{"three":"./three/build/three.module.js","three/addons/":"./three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+const IDS = 'cat dog bunny parrot pig cow chick hog fox deer beaver monkey lion tiger giraffe elephant penguin polar crab fish panda koala bee caterpillar'.split(' ');
+const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+const loader = new GLTFLoader();
+window.done = [];
+for (const id of IDS) {
+  const g = await new Promise((r) => loader.load(`models/animal-${id}.glb`, r));
+  const scene = new THREE.Scene();
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8888aa, 2.2));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(2, 4, 3); scene.add(sun);
+  const model = g.scene; scene.add(model);
+  const mixer = new THREE.AnimationMixer(model);
+  const idle = g.animations.find((a) => a.name === 'static') || g.animations.find((a) => a.name === 'idle');
+  if (idle) { mixer.clipAction(idle).play(); mixer.update(0); }
+  model.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(model); const size = box.getSize(new THREE.Vector3()); const c = box.getCenter(new THREE.Vector3());
+  model.position.sub(c);
+  const cam = new THREE.PerspectiveCamera(28, 1, 0.01, 100); const d = Math.max(size.x, size.y, size.z) * 2.5;
+  cam.position.set(d * 0.5, d * 0.3, d); cam.lookAt(0, 0, 0);
+  renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(scene, cam);
+  await fetch('/save/' + id, { method: 'POST', body: renderer.domElement.toDataURL('image/png') });
+  window.done.push(id);
+}
+</script>

@@ -9,6 +9,7 @@ import { PAWN_COLORS } from './pawnColors';
 import RecordsPanel from './RecordsPanel';
 import { sfx, setSoundEnabled, soundEnabled, unlockSound } from './sfx';
 import { useRollAnimation } from './useRollAnimation';
+import { canSpeak, speak, useStopSpeechOnChange } from '../../lib/speech';
 import type { Seat, Snapshot, OnlineGame as Game, Outcome } from './roomClient';
 
 const Board3D = lazy(() => import('./Board3D'));
@@ -271,6 +272,7 @@ function TaskPanel({ game, isHost, yourTurn, enabled, send, shakeKey }: {
 }) {
   const [selected, setSelected] = useState<number | null>(null);
   const thinkLeft = useCountdown(game.task?.thinkMs ?? 0);
+  useStopSpeechOnChange(game.openCard ? `${game.turn}-${game.currentPlayer}-${game.openCard.card.id}` : null);
   if (!game.openCard) return null;
   const { card, theme } = game.openCard;
   const choices = choicesOf(card);
@@ -282,13 +284,7 @@ function TaskPanel({ game, isHost, yourTurn, enabled, send, shakeKey }: {
   const shaking = feedback && shakeKey === `${card.id}-${game.task?.attempt}`;
   const thinking = thinkLeft > 0;
   const verb = card.type === 'perform' ? '演練' : '分享';
-  const speech = () => {
-    if (!('speechSynthesis' in window)) return;
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance([card.scenario, ...choices].join('。'));
-    utterance.lang = 'zh-TW';
-    window.speechSynthesis.speak(utterance);
-  };
+  const speech = () => speak([card.scenario, ...choices].join('。'));
   const submitChoice = () => {
     if (selected === null) return;
     send('submit', { option: selected });
@@ -299,7 +295,7 @@ function TaskPanel({ game, isHost, yourTurn, enabled, send, shakeKey }: {
     <section className={'online-panel online-task online-pop' + (shaking ? ' online-shake' : '')} style={{ borderTop: '8px solid ' + THEME_COLORS[theme] }}>
       <div className="online-row">
         <h2>{themeNameFor(game.deck, theme)}</h2>
-        {'speechSynthesis' in window && <button type="button" className="online-secondary" onClick={speech}>朗讀題目</button>}
+        {canSpeak() && <button type="button" className="online-secondary" onClick={speech}>朗讀題目</button>}
       </div>
       <div className={'online-task-body' + (card.image ? ' has-scene' : '')}>
       {card.image && <img className="online-scene" src={card.image} alt="" />}

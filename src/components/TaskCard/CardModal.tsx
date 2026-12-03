@@ -3,6 +3,7 @@ import { Icon } from '../common/Icon';
 import { SLOT_ICON } from '../../domain/themes.config';
 import { reduceOptions } from '../../domain/scaffold';
 import { useGameStore } from '../../store/gameStore';
+import { speak as speakText, useStopSpeechOnChange } from '../../lib/speech';
 import type { GameState } from '../../domain/types';
 
 const TYPE_LABEL: Record<string, string> = {
@@ -25,6 +26,8 @@ export function CardModal({ state }: { state: GameState }) {
     const t = setTimeout(() => firstBtnRef.current?.focus(), 160);
     return () => clearTimeout(t);
   }, [openCard?.card.id]);
+
+  useStopSpeechOnChange(openCard ? `${state.turn}-${state.currentPlayerIndex}-${openCard.card.id}` : null);
 
   const reducedOptions = useMemo(() => {
     if (!openCard) return null;
@@ -51,18 +54,7 @@ export function CardModal({ state }: { state: GameState }) {
   const theme = state.themeNames[themeId]?.name || themeId;
   const options = reducedOptions || card.options;
 
-  const speak = () => {
-    const text = card.scenario + '。' + (options || []).join('，');
-    try {
-      speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = 'zh-TW';
-      u.rate = state.config.speechRate;
-      speechSynthesis.speak(u);
-    } catch {
-      /* 不支援朗讀 */
-    }
-  };
+  const speak = () => speakText(card.scenario + '。' + (options || []).join('，'), state.config.speechRate);
 
   return (
     <div className="modal">

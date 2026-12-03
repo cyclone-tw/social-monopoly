@@ -56,7 +56,8 @@ export function SetupScreen({ onStart, onlineEnabled }: { onStart: (game: LocalG
   // 題目從哪裡來：內建示範卷，或老師自己的試算表（GAS）。貼過網址就預設用試算表。
   const [source, setSource] = useState<'demo' | 'sheet'>(() => savedSheetUrl() ? 'sheet' : 'demo');
   const [sheetUrl, setSheetUrl] = useState(savedSheetUrl);
-  const [sheet, setSheet] = useState<{ title: string; decks: SheetDeck[]; droppedSets: number } | null>(null);
+  // url：這批套組是從哪個網址讀到的。畫面上的網址改了或正在重讀，就不能拿這批套組開局。
+  const [sheet, setSheet] = useState<{ url: string; title: string; decks: SheetDeck[]; droppedSets: number } | null>(null);
   const [sheetState, setSheetState] = useState<{ loading: boolean; error: string }>({ loading: false, error: '' });
   const [setIndex, setSetIndex] = useState(0);
   const [mode, setMode] = useState<Mode>('teacher');
@@ -80,15 +81,17 @@ export function SetupScreen({ onStart, onlineEnabled }: { onStart: (game: LocalG
 
   const activePlayers = players.slice(0, count);
   const taken = activePlayers.map((p) => p.avatarId);
-  const sheetDeck = source === 'sheet' ? sheet?.decks[setIndex] : undefined;
+  const sheetCurrent = Boolean(sheet && !sheetState.loading && sheet.url === sheetUrl.trim());
+  const sheetDeck = source === 'sheet' && sheetCurrent ? sheet?.decks[setIndex] : undefined;
   const themeNames = sheetDeck ? sheetDeck.themeNames : getThemeNamesForDeck(deckKey);
 
   async function loadSheet(url = sheetUrl) {
+    setSheet(null);
     setSheetState({ loading: true, error: '' });
     try {
       const book = await fetchSheetBook(url);
       const decks = book.sets.map((set, i) => parseSheetSet(set, i));
-      setSheet({ title: book.title, decks, droppedSets: book.droppedSets ?? 0 });
+      setSheet({ url: url.trim(), title: book.title, decks, droppedSets: book.droppedSets ?? 0 });
       setSetIndex(Math.max(0, decks.findIndex((d) => d.playable)));
       saveSheetUrl(url.trim());
       setSheetState({ loading: false, error: '' });
@@ -121,7 +124,8 @@ export function SetupScreen({ onStart, onlineEnabled }: { onStart: (game: LocalG
       return;
     }
     if (source === 'sheet' && !sheetDeck) {
-      setWarn(sheetState.loading ? '試算表還在讀取中，請稍等一下。' : '請先讀取你的試算表，或改選示範題庫。');
+      setWarn(sheetState.loading ? '試算表還在讀取中，請稍等一下。'
+        : sheet ? '題庫網址改過了，請先按「讀取」讀這個網址的題庫。' : '請先讀取你的試算表，或改選示範題庫。');
       return;
     }
     if (sheetDeck && !sheetDeck.playable) {
@@ -195,14 +199,15 @@ export function SetupScreen({ onStart, onlineEnabled }: { onStart: (game: LocalG
               <div className="sheet-url-row">
                 <input id="sheet-url" type="url" inputMode="url" autoComplete="off" spellCheck={false} value={sheetUrl}
                   placeholder="https://script.google.com/macros/s/……/exec" onChange={(event) => setSheetUrl(event.target.value)} />
-                <button type="submit" className="btn" disabled={sheetState.loading}>{sheetState.loading ? '讀取中…' : sheet ? '重新讀取' : '讀取'}</button>
+                <button type="submit" className="btn" disabled={sheetState.loading}>{sheetState.loading ? '讀取中…' : sheetCurrent ? '重新讀取' : '讀取'}</button>
               </div>
               <p className="sheet-help">還沒有自己的題庫？看 <a href={import.meta.env.BASE_URL + 'sheet-guide.html'} target="_blank" rel="noopener">怎麼用 Google 試算表做題庫</a>。網址只記在這台裝置。</p>
             </form>
             <p role="status" className={sheetState.error ? 'sheet-error' : 'sheet-status'}>
-              {sheetState.error || (sheet ? `已讀到「${sheet.title || '我的題庫'}」，共 ${sheet.decks.length} 個套組。${sheet.droppedSets ? `最多讀 30 個分頁，後面 ${sheet.droppedSets} 個沒有讀進來。` : ''}` : '')}
+              {sheetState.error || (sheet && !sheetCurrent && !sheetState.loading ? '網址改過了，按「讀取」讀這個網址的題庫。'
+                : sheetCurrent && sheet ? `已讀到「${sheet.title || '我的題庫'}」，共 ${sheet.decks.length} 個套組。${sheet.droppedSets ? `最多讀 30 個分頁，後面 ${sheet.droppedSets} 個沒有讀進來。` : ''}` : '')}
             </p>
-            {sheet && <div className="opts" role="group" aria-label="套組">
+            {sheet && sheetCurrent && <div className="opts" role="group" aria-label="套組">
               {sheet.decks.map((d, i) => (
                 <button key={i} className="opt" aria-pressed={setIndex === i} onClick={() => setSetIndex(i)}>
                   <span className="tick"><Icon name="check" size={16} /></span>

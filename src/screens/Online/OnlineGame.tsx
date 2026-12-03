@@ -10,6 +10,8 @@ import RecordsPanel from './RecordsPanel';
 import { sfx, setSoundEnabled, soundEnabled, unlockSound } from './sfx';
 import { useRollAnimation } from './useRollAnimation';
 import { canSpeak, speak, useStopSpeechOnChange } from '../../lib/speech';
+import { setZhuyin, useZhuyin } from '../../lib/zhuyin';
+import { Icon } from '../../components/common/Icon';
 import { loadSettings } from '../../repositories/settingsRepo';
 import type { Seat, Snapshot, OnlineGame as Game, Outcome } from './roomClient';
 import type { ThemeNames } from './localRoom';
@@ -32,6 +34,21 @@ type Props = {
   /** 自訂題庫的主題名稱；內建卷不用給。 */
   themeNames?: ThemeNames;
 };
+
+const letter = (i: number) => String.fromCharCode(65 + i);
+
+/** 小喇叭：只念旁邊這一段（題目、某個選項或提示）。 */
+function SpeakButton({ text, label }: { text: string; label: string }) {
+  if (!canSpeak()) return null;
+  return <button type="button" className="online-speak" aria-label={label} title={label}
+    onClick={() => speak(text, loadSettings().speechRate)}><Icon name="speaker" size={22} /></button>;
+}
+
+function ZhuyinToggle() {
+  const on = useZhuyin();
+  return <button type="button" className="online-secondary online-zhuyin-toggle" aria-pressed={on} onClick={() => setZhuyin(!on)}>
+    {on ? '注音：開' : '注音：關'}</button>;
+}
 
 const ThemeNamesContext = createContext<ThemeNames | undefined>(undefined);
 const useThemeName = (deck: string) => {
@@ -134,7 +151,10 @@ function GameView({ seat, snapshot, game, enabled, send, local }: Omit<Props, 't
   const canAct = enabled && !animation;
   const die = game.lastRoll?.points ?? 1;
   const online = snapshot.room.players[game.currentPlayer]?.online;
-  const activeTheme = game.layout[active.position];
+  const tileName = (position: number) => {
+    const theme = game.layout[position];
+    return position === 0 ? '起點' : theme ? themeName(theme) : '自主挑戰';
+  };
 
   if (game.phase === 'finished') {
     const ordered = [...game.players].sort((a, b) => b.stamps.length - a.stamps.length || b.score - a.score);
@@ -178,14 +198,19 @@ function GameView({ seat, snapshot, game, enabled, send, local }: Omit<Props, 't
         <p className="online-turn" role="status">
           <span className="online-dot" style={{ background: PAWN_COLORS[game.currentPlayer % PAWN_COLORS.length] }} aria-hidden="true" />
           {yourTurn && !shared ? '輪到你了！' : '輪到 ' + active.name}
-          {animation?.spin != null ? ' · 骰子滾動中…' : game.lastRoll && game.lastRoll.playerIndex === game.currentPlayer && game.phase !== 'roll'
-            ? ' · 擲出 ' + die + ' 點' : ''}
+          {animation?.spin != null ? ' · 骰子滾動中…' : animation ? ' · 擲出 ' + die + ' 點' : game.lastRoll && game.lastRoll.playerIndex === game.currentPlayer && game.phase !== 'roll'
+            ? ' · 擲出 ' + die + ' 點，走到第 ' + active.position + ' 格（' + tileName(active.position) + '）' : ''}
         </p>
       </div>
       <Suspense fallback={<p>正在載入棋盤……</p>}>
         <Board3D layout={game.layout} positions={positions} active={game.currentPlayer} die={die}
           spin={animation?.spin ?? null} fx={fx} reduced={reduced} originRef={tileOrigin} zoomable={student} />
       </Suspense>
+      {/* 3D 棋盤是圖像，螢幕報讀改念這份文字版 */}
+      <div className="sr">
+        <h3>棋盤位置</h3>
+        <ul>{game.players.map((p, i) => <li key={p.name}>{p.name}{i === game.currentPlayer ? '（現在輪到）' : ''}：第 {p.position} 格，{tileName(p.position)}，{p.stamps.length} 枚印章</li>)}</ul>
+      </div>
       <div className="online-hud online-hud-bottom">
         {student && <ul className="online-score-strip" aria-label="玩家分數與印章">
           {game.players.map((p, i) => <li key={p.name} className={(i === game.currentPlayer ? 'now ' : '') + (i === snapshot.playerIndex ? 'me' : '')}>
@@ -200,7 +225,7 @@ function GameView({ seat, snapshot, game, enabled, send, local }: Omit<Props, 't
         </ul>}
         <div className="online-row online-board-actions">
           <p>所在格 {animation ? Math.floor(animation.position) : active.position}
-            {!animation && (active.position === 0 ? ' · 起點' : activeTheme ? ' · ' + themeName(activeTheme) : ' · 自主挑戰')}
+            {!animation && ' · ' + tileName(active.position)}
           </p>
           {game.phase === 'roll' && <button type="button" className={yourTurn && canAct ? 'online-roll online-glow' : 'online-roll'}
             disabled={!canAct || !yourTurn} onClick={() => send('roll')}>擲骰子</button>}
@@ -319,6 +344,7 @@ function TaskPanel({ game, isHost, shared, yourTurn, enabled, send, shakeKey }: 
   const themeName = useThemeName(game.deck);
   const thinkLeft = useCountdown(game.task?.thinkMs ?? 0);
   useStopSpeechOnChange(game.openCard ? `${game.turn}-${game.currentPlayer}-${game.openCard.card.id}` : null);
+  const zhuyin = useZhuyin();
   if (!game.openCard) return null;
   const { card, theme } = game.openCard;
   const choices = choicesOf(card);
@@ -330,7 +356,7 @@ function TaskPanel({ game, isHost, shared, yourTurn, enabled, send, shakeKey }: 
   const shaking = feedback && shakeKey === `${card.id}-${game.task?.attempt}`;
   const thinking = thinkLeft > 0;
   const verb = card.type === 'perform' ? '演練' : '分享';
-  const speech = () => speak([card.scenario, ...choices].join('。'), loadSettings().speechRate);
+  const speech = () => speak([card.scenario, ...choices.map((choice, i) => letter(i) + '，' + choice)].join('。'), loadSettings().speechRate);
   const submitChoice = () => {
     if (selected === null) return;
     send('submit', { option: selected });
@@ -338,35 +364,44 @@ function TaskPanel({ game, isHost, shared, yourTurn, enabled, send, shakeKey }: 
   };
 
   return (
-    <section className={'online-panel online-task online-pop' + (shaking ? ' online-shake' : '')} style={{ borderTop: '8px solid ' + THEME_COLORS[theme] }}>
+    <section className={'online-panel online-task online-pop' + (shaking ? ' online-shake' : '') + (zhuyin ? ' zhuyin' : '')} style={{ borderTop: '8px solid ' + THEME_COLORS[theme] }}>
       <div className="online-row">
         <h2>{themeName(theme)}</h2>
-        {canSpeak() && <button type="button" className="online-secondary" onClick={speech}>朗讀題目</button>}
+        <div className="online-actions">
+          <ZhuyinToggle />
+          {canSpeak() && <button type="button" className="online-secondary" onClick={speech}>
+            <Icon name="speaker" size={20} />{choices.length ? '全部朗讀' : '朗讀題目'}</button>}
+        </div>
       </div>
       <div className={'online-task-body' + (card.image ? ' has-scene' : '')}>
       {card.image && <img className="online-scene" src={card.image} alt="" />}
       <div className="online-task-main">
-      <p className="online-scenario">{card.scenario}</p>
+      <div className="online-says"><p className="online-scenario">{card.scenario}</p><SpeakButton text={card.scenario} label="朗讀題目" /></div>
 
       {feedback && <div className="online-feedback online-wrong" role="alert">
         <strong>再想想看！「{choices[feedback.option]}」不是最好的做法。</strong>
         {feedback.wrongWhy && <p>{feedback.wrongWhy}</p>}
         {card.scaffolds?.length > 0 && <p>已經幫你打開提示，看完再選一次。</p>}
       </div>}
-      {card.scaffolds?.map((hint) => <p className="online-hint" key={hint.level}>提示 {hint.level} · {hint.text}</p>)}
+      {card.scaffolds?.map((hint) => <div className="online-says" key={hint.level}><p className="online-hint">提示 {hint.level} · {hint.text}</p>
+        <SpeakButton text={hint.text} label={`朗讀提示 ${hint.level}`} /></div>)}
 
       {choices.length > 0 && (yourTurn && !submitted ? <div className="online-choices" role="radiogroup" aria-label="請選擇你的答案">
         {choices.map((choice, i) => {
           const wrong = tried.includes(i);
-          return <button type="button" role="radio" aria-checked={selected === i} key={i} disabled={!enabled || wrong}
-            className={'online-choice-btn' + (selected === i ? ' selected' : '') + (wrong ? ' tried' : '')}
-            onClick={() => setSelected(i)}>
-            <span className="online-choice-mark" aria-hidden="true">{wrong ? '✕' : String.fromCharCode(65 + i)}</span>{choice}
-          </button>;
+          return <div className="online-says" key={i}>
+            <button type="button" role="radio" aria-checked={selected === i} disabled={!enabled || wrong}
+              className={'online-choice-btn' + (selected === i ? ' selected' : '') + (wrong ? ' tried' : '')}
+              onClick={() => setSelected(i)}>
+              <span className="online-choice-mark" aria-hidden="true">{wrong ? '✕' : letter(i)}</span>{choice}
+            </button>
+            <SpeakButton text={letter(i) + '，' + choice} label={`朗讀選項 ${letter(i)}`} />
+          </div>;
         })}
       </div> : <ol className="online-options">{choices.map((choice, i) => <li key={i} className={[
         tried.includes(i) ? 'tried' : '', isHost && card.accept?.includes(i) ? 'answer' : '',
-      ].join(' ')}>{choice}{isHost && card.accept?.includes(i) ? '（參考答案）' : ''}</li>)}</ol>)}
+      ].join(' ')}><span>{choice}{isHost && card.accept?.includes(i) ? '（參考答案）' : ''}</span>
+        <SpeakButton text={letter(i) + '，' + choice} label={`朗讀選項 ${letter(i)}`} /></li>)}</ol>)}
 
       {yourTurn && !submitted && <>
         {!card.autoCheck && selfMode && <div className="online-guide">
@@ -423,8 +458,9 @@ function OutcomePanel({ game, outcome, isHost, enabled, send, shake, next }: {
     : outcome.kind === 'practice' ? `完成${outcome.type === 'perform' ? '演練' : '練習'}！`
     : outcome.result === 'retry' ? '下次再試試' : outcome.result === 'hinted' ? '提示後完成！' : '任務完成！';
   const observed = game.lastTask?.observed;
+  const zhuyin = useZhuyin();
   return (
-    <section className={'online-panel online-outcome ' + (success ? 'good online-pop' : outcome.kind === 'practice' ? 'practice online-pop' : 'retry') + (shake ? ' online-shake' : '')}
+    <section className={'online-panel online-outcome ' + (zhuyin ? 'zhuyin ' : '') + (success ? 'good online-pop' : outcome.kind === 'practice' ? 'practice online-pop' : 'retry') + (shake ? ' online-shake' : '')}
       role="status" style={{ borderTop: '8px solid ' + THEME_COLORS[outcome.theme] }}>
       <p className="online-outcome-badge" aria-hidden="true">{success ? '🎉' : outcome.kind === 'practice' ? '🌟' : '💡'}</p>
       <h2>{title}</h2>

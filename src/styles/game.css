@@ -2019,3 +2019,5 @@ body:has(#setup.home)::before { display: none; }
 .sheet-issues { font-size: 15px; color: var(--ink-2); }
 .sheet-issues summary { cursor: pointer; font-weight: 600; min-height: 32px; }
 .sheet-issues ul { margin: 6px 0 0; padding-left: 1.4em; }
+.sheet-steps { margin: 0 0 12px; padding-left: 1.4em; color: var(--ink-2); line-height: 1.9; }
+.sheet-steps .sheet-copy { min-height: 40px; padding: 4px 14px; font-size: 15px; text-decoration: none; vertical-align: middle; }

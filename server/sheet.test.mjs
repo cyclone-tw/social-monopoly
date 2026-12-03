@@ -1,7 +1,8 @@
 // 老師自己的試算表題庫（src/domain/sheetDeck.ts）：GAS 傳回的分頁整理成題卡，能直接開局。
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseSheetSet, readSheetBook, sceneImageUrl, sheetUrlProblem } from '../src/domain/sheetDeck.ts';
+import { parseSheetSet, readSheetBook, sceneImageUrl, sheetLink, sheetUrlProblem, splitSets } from '../src/domain/sheetDeck.ts';
+import { readCsv as readCsvLib } from '../src/lib/csv.ts';
 import { localCommand, startLocalGame } from '../src/screens/Online/localRoom.ts';
 
 const headers = ['編號', '主題', '情境', '題型', '選項', '正解', '答對說明', '答錯提醒', '提示1', '提示2', '提示3', '情境圖', '貢獻者'];
@@ -98,7 +99,7 @@ test('超過上限的分頁與列會說清楚沒讀進來；老師寫的編號�
   assert.equal(long.sets[0].droppedRows, 5);
   const deck = parseSheetSet(long.sets[0]);
   assert.equal(deck.cards.length, 300);
-  assert.match(deck.issues.at(-1).message, /5 列沒有讀進來/);
+  assert.match(deck.issues.at(-1).message, /第 302 列以後的 5 列沒有讀進來/);
   const ids = parseSheetSet({ name: '編號', headers, rows: [row({ 編號: 'R3', 主題: '1', 情境: '一' }), row({ 主題: '1', 情境: '二' }), row({ 編號: 'R3', 主題: '1', 情境: '三' })] });
   assert.equal(new Set(ids.cards.map((c) => c.id)).size, 3);
 });
@@ -125,26 +126,13 @@ test('網址與圖片網址檢查', () => {
   assert.equal(sceneImageUrl(''), undefined);
 });
 
-// 範本 CSV（scripts/build-sheet-template.py 產生）用最簡單的 CSV 規則讀回來：雙引號包住的欄位可以有逗號、換行。
-function readCsv(text) {
-  const rows = []; let row = []; let cell = ''; let quoted = false;
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i];
-    if (quoted) { if (c === '"' && text[i + 1] === '"') { cell += '"'; i++; } else if (c === '"') quoted = false; else cell += c; }
-    else if (c === '"') quoted = true;
-    else if (c === ',') { row.push(cell); cell = ''; }
-    else if (c === '\n') { row.push(cell.replace(/\r$/, '')); rows.push(row); row = []; cell = ''; }
-    else cell += c;
-  }
-  if (cell || row.length) { row.push(cell); rows.push(row); }
-  return rows;
-}
-
 test('範本 CSV 匯入試算表後就是一個能開局的套組，沒有要改的地方', async () => {
   const { readFile } = await import('node:fs/promises');
-  const text = (await readFile(new URL('../public/templates/social-monopoly-sheet-template.csv', import.meta.url), 'utf8')).replace(/^﻿/, '');
-  const [head, ...rows] = readCsv(text);
-  const deck = parseSheetSet({ name: '範本', headers: head, rows });
+  const text = await readFile(new URL('../public/templates/social-monopoly-sheet-template.csv', import.meta.url), 'utf8');
+  const [head, ...rows] = readCsvLib(text);
+  const sets = splitSets({ name: '我的題庫', headers: head, rows });
+  assert.deepEqual(sets.map((x) => x.name), ['A 卷示範'], '範本用「套組」欄分組');
+  const deck = parseSheetSet(sets[0]);
   assert.equal(deck.cards.length, 40);
   assert.deepEqual(deck.issues, []);
   assert.equal(deck.playable, true);
@@ -163,4 +151,34 @@ test('說明頁裡的程式和可下載的 .gs 檔一致', async () => {
   const page = await readFile(new URL('../public/sheet-guide.html', import.meta.url), 'utf8');
   const escaped = gs.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#x27;');
   assert.ok(page.includes(escaped), '改了 .gs 要重新產生說明頁的程式區塊');
+});
+
+test('讀 CSV：引號裡的逗號、換行、雙引號，CRLF 與 BOM', () => {
+  assert.deepEqual(readCsvLib('﻿主題,情境\r\n1,"有逗號,也有""引號"""\r\n2,"兩行\n文字"\r\n'), [['主題', '情境'], ['1', '有逗號,也有"引號"'], ['2', '兩行\n文字']]);
+  assert.deepEqual(readCsvLib('a,b\nc,'), [['a', 'b'], ['c', '']]);
+});
+
+test('「套組」欄分組：照出現順序，空白歸到分頁名稱，錯誤訊息的列號是試算表上的列號', () => {
+  const h = ['套組', ...headers];
+  const r = (set, fields) => [set, ...row(fields)];
+  const sets = splitSets({ name: '我的題庫', headers: h, rows: [
+    r('下課', { 主題: '1', 情境: '一' }), r('', { 主題: '2', 情境: '二' }), r('下課', { 主題: '9', 情境: '主題寫錯' }), ['', '', ''], r('午餐', { 主題: '3', 情境: '三' }),
+  ] });
+  assert.deepEqual(sets.map((x) => x.name), ['下課', '我的題庫', '午餐']);
+  assert.deepEqual(sets[0].rowNumbers, [2, 4]);
+  const deck = parseSheetSet(sets[0]);
+  assert.equal(deck.cards.length, 1);
+  assert.equal(deck.issues[0].row, 4, '第 4 列（不是分組後的第 2 列）');
+  assert.deepEqual(splitSets({ name: '整頁', headers, rows: [row({ 主題: '1', 情境: '一' })] }).map((x) => x.name), ['整頁'], '沒有套組欄就整頁一組');
+});
+
+test('試算表網址：取出 ID 與分頁，發布到網路的網址會提醒改貼', () => {
+  const id = '1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms';
+  assert.deepEqual(sheetLink(`https://docs.google.com/spreadsheets/d/${id}/edit#gid=123`), { id, gid: '123' });
+  assert.deepEqual(sheetLink(`https://docs.google.com/spreadsheets/d/${id}/edit?usp=sharing`), { id, gid: '0' });
+  assert.deepEqual(sheetLink(`https://docs.google.com/spreadsheets/u/1/d/${id}`), { id, gid: '0' });
+  assert.equal(sheetLink('https://docs.google.com.evil.example/spreadsheets/d/' + id), null);
+  assert.equal(sheetUrlProblem(`https://docs.google.com/spreadsheets/d/${id}/edit`), null);
+  assert.match(sheetUrlProblem('https://docs.google.com/spreadsheets/d/e/2PACX-1vQabcdefghijklmnopqrstuvwxyz/pubhtml'), /發布到網路/);
+  assert.match(sheetUrlProblem('https://example.com/sheet'), /docs\.google\.com/);
 });

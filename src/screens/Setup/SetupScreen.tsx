@@ -5,9 +5,9 @@ import { DEFAULT_PETS, PET_GROUPS, PET_NAME, petGroupOf, petIcon } from '../../d
 import { SLOTS, SLOT_ICON } from '../../domain/themes.config';
 import { listAllDecks, getDeckCards, getDeckTitle, getThemeNamesForDeck } from '../../domain/deckRegistry';
 import type { BuiltinDeck } from '../../domain/deckRegistry';
-import { parseSheetSet } from '../../domain/sheetDeck';
+import { parseSheetSet, splitSets } from '../../domain/sheetDeck';
 import type { SheetDeck } from '../../domain/sheetDeck';
-import { fetchSheetBook, savedSheetUrl, saveSheetUrl } from '../../lib/sheetSource';
+import { fetchSheetBook, savedSheetUrl, saveSheetUrl, templateCopyUrl } from '../../lib/sheetSource';
 import { loadLocalGame, saveLocalGame, startLocalGame } from '../Online/localRoom';
 import type { LocalGame } from '../Online/localRoom';
 import { errorMessage } from '../Online/roomClient';
@@ -53,7 +53,7 @@ export function SetupScreen({ onStart, onlineEnabled }: { onStart: (game: LocalG
   const decks = useMemo(() => listAllDecks(), []);
   const [saved, setSaved] = useState(loadLocalGame);
   const [deckKey, setDeckKey] = useState<BuiltinDeck>('A');
-  // 題目從哪裡來：內建示範卷，或老師自己的試算表（GAS）。貼過網址就預設用試算表。
+  // 題目從哪裡來：內建示範卷，或老師自己的 Google 試算表。貼過網址就預設用試算表。
   const [source, setSource] = useState<'demo' | 'sheet'>(() => savedSheetUrl() ? 'sheet' : 'demo');
   const [sheetUrl, setSheetUrl] = useState(savedSheetUrl);
   // url：這批套組是從哪個網址讀到的。畫面上的網址改了或正在重讀，就不能拿這批套組開局。
@@ -90,7 +90,7 @@ export function SetupScreen({ onStart, onlineEnabled }: { onStart: (game: LocalG
     setSheetState({ loading: true, error: '' });
     try {
       const book = await fetchSheetBook(url);
-      const decks = book.sets.map((set, i) => parseSheetSet(set, i));
+      const decks = book.sets.flatMap(splitSets).map((set, i) => parseSheetSet(set, i));
       setSheet({ url: url.trim(), title: book.title, decks, droppedSets: book.droppedSets ?? 0 });
       setSetIndex(Math.max(0, decks.findIndex((d) => d.playable)));
       saveSheetUrl(url.trim());
@@ -195,17 +195,22 @@ export function SetupScreen({ onStart, onlineEnabled }: { onStart: (game: LocalG
           </div>
           {source === 'sheet' ? <div className="sheet-source">
             <form className="sheet-url" onSubmit={(event) => { event.preventDefault(); void loadSheet(); }}>
-              <label htmlFor="sheet-url">題庫網址（GAS 網頁應用程式）</label>
+              {templateCopyUrl() && <ol className="sheet-steps">
+                <li>按 <a className="btn sheet-copy" href={templateCopyUrl()} target="_blank" rel="noopener">建立我的題庫</a>，在 Google 雲端硬碟複製一份範本（第一次需要登入 Google）。</li>
+                <li>在複製好的試算表按「共用」，把「一般存取權」改成「知道連結的任何人」。</li>
+                <li>複製瀏覽器網址列的網址，貼到下面。</li>
+              </ol>}
+              <label htmlFor="sheet-url">你的 Google 試算表網址</label>
               <div className="sheet-url-row">
                 <input id="sheet-url" type="url" inputMode="url" autoComplete="off" spellCheck={false} value={sheetUrl}
-                  placeholder="https://script.google.com/macros/s/……/exec" onChange={(event) => setSheetUrl(event.target.value)} />
+                  placeholder="https://docs.google.com/spreadsheets/d/……" onChange={(event) => setSheetUrl(event.target.value)} />
                 <button type="submit" className="btn" disabled={sheetState.loading}>{sheetState.loading ? '讀取中…' : sheetCurrent ? '重新讀取' : '讀取'}</button>
               </div>
-              <p className="sheet-help">還沒有自己的題庫？看 <a href={import.meta.env.BASE_URL + 'sheet-guide.html'} target="_blank" rel="noopener">怎麼用 Google 試算表做題庫</a>。網址只記在這台裝置。</p>
+              <p className="sheet-help">欄位怎麼填、圖片怎麼放，看 <a href={import.meta.env.BASE_URL + 'sheet-guide.html'} target="_blank" rel="noopener">題庫說明</a>。題目由瀏覽器直接向 Google 讀取；網址只記在這台裝置。</p>
             </form>
             <p role="status" className={sheetState.error ? 'sheet-error' : 'sheet-status'}>
               {sheetState.error || (sheet && !sheetCurrent && !sheetState.loading ? '網址改過了，按「讀取」讀這個網址的題庫。'
-                : sheetCurrent && sheet ? `已讀到「${sheet.title || '我的題庫'}」，共 ${sheet.decks.length} 個套組。${sheet.droppedSets ? `最多讀 30 個分頁，後面 ${sheet.droppedSets} 個沒有讀進來。` : ''}` : '')}
+                : sheetCurrent && sheet ? `已讀到${sheet.title ? `「${sheet.title}」` : '你的試算表'}，共 ${sheet.decks.length} 個套組。${sheet.droppedSets ? `最多讀 30 個分頁，後面 ${sheet.droppedSets} 個沒有讀進來。` : ''}` : '')}
             </p>
             {sheet && sheetCurrent && <div className="opts" role="group" aria-label="套組">
               {sheet.decks.map((d, i) => (

@@ -326,3 +326,30 @@
   .online-immersive .online-hud-menu { top:auto; bottom:calc(max(12px, env(safe-area-inset-bottom)) + 120px); }
   .online-immersive .online-view-controls { top:auto; bottom:calc(max(12px, env(safe-area-inset-bottom)) + 120px); transform:none; right:auto; left:12px; }
 }
+
+/* ── 題目卡：朗讀小喇叭與注音 ── */
+.online-says { display:flex; align-items:flex-start; gap:8px; }
+.online-says > :first-child { flex:1 1 auto; min-width:0; }
+.online-options li { margin-bottom:6px; }
+.online-options li > span { display:inline; }
+.online-options .online-speak { vertical-align:middle; margin-inline-start:6px; }
+.online-page button.online-speak {
+  flex:none; display:inline-grid; place-items:center; width:48px; height:48px; min-height:48px; padding:0; border-radius:50%;
+  background:#fff; color:#176454; border:2px solid #b9d2c9; box-shadow:none;
+}
+.online-page button.online-speak:hover { background:#e3f3eb; }
+.online-page button.online-speak:focus-visible { outline:3px solid #2257ab; outline-offset:2px; }
+.online-secondary { display:inline-flex; align-items:center; gap:6px; }
+.online-zhuyin-toggle[aria-pressed="true"] { background:#176454 !important; color:#fff !important; border-color:#0f4a3e !important; }
+/* 注音字型：先用內建題庫的小檔，缺字才用常用字檔；字旁有注音，所以行距放寬、字不加粗 */
+.zhuyin .online-task-main, .zhuyin h2, .zhuyin > .online-muted, .zhuyin .online-feedback {
+  font-family:"SM Bpmf Kai Core", "SM Bpmf Kai Common", var(--sans, system-ui), sans-serif;
+  font-weight:400; line-height:1.9; letter-spacing:.02em;
+}
+.zhuyin .online-scenario, .zhuyin strong, .zhuyin .online-choice-btn { font-weight:400; }
+.zhuyin .online-task-main, .zhuyin > .online-muted, .zhuyin .online-feedback { font-size:1.25rem; }
+.zhuyin h2 { font-size:1.6rem; }
+.zhuyin .online-scenario { font-size:1.75rem; line-height:1.8; }
+.zhuyin .online-choice-btn { font-size:1.5rem !important; }
+.zhuyin .online-hint, .zhuyin .online-options li { font-size:1.35rem; }
+.zhuyin button:not(.online-choice-btn), .zhuyin .online-choice-mark { font-family:var(--sans, system-ui), sans-serif; font-size:1rem; line-height:1.4; }

@@ -75,6 +75,7 @@ export default function LocalGameScreen({ initial, onExit }: { initial: LocalGam
       </div>
     </header>
     {error && <p className="online-alert" role="alert">{error}</p>}
-    {snapshot.game && <OnlineGame snapshot={snapshot} game={snapshot.game} enabled send={send} local={tools} themeNames={saved.themeNames} />}
+    {snapshot.game && <OnlineGame snapshot={snapshot} game={snapshot.game} enabled send={send} local={tools} themeNames={saved.themeNames}
+      animals={saved.players.map((player) => player.avatarId)} />}
   </main>;
 }

@@ -1,7 +1,7 @@
 import { Component, lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Icon } from '../../components/common/Icon';
-import { Avatar, AVATAR_IDS, AVATAR_NAME } from '../../components/common/Avatar';
+import { DEFAULT_PETS, PET_GROUPS, PET_NAME, petGroupOf, petIcon } from '../../domain/pets';
 import { SLOTS, SLOT_ICON } from '../../domain/themes.config';
 import { listAllDecks, getDeckCards, getDeckTitle, getThemeNamesForDeck } from '../../domain/deckRegistry';
 import { isBuiltinDeck } from '../../data/builtinDecks';
@@ -38,7 +38,6 @@ interface PlayerCfg {
   avatarId: string;
 }
 
-const DEFAULT_AVATARS = ['dog', 'bear', 'rabbit', 'cat'];
 
 const MODES: { id: Mode; label: string; hint: string }[] = [
   { id: 'teacher', label: '教師帶領', hint: '有正解的題目立即回饋；分享、演練題由老師在這台判定。' },
@@ -52,8 +51,10 @@ export function SetupScreen({ onStart, onTeacher, onlineEnabled }: { onStart: (g
   const [mode, setMode] = useState<Mode>('teacher');
   const [count, setCount] = useState<1 | 2 | 3 | 4>(2);
   const [players, setPlayers] = useState<PlayerCfg[]>(
-    DEFAULT_AVATARS.map((a) => ({ name: '', avatarId: a })),
+    DEFAULT_PETS.map((a) => ({ name: '', avatarId: a })),
   );
+  // 每位玩家選角色時正在看的動物分類
+  const [groups, setGroups] = useState(() => DEFAULT_PETS.map(petGroupOf));
   const [warn, setWarn] = useState('');
   const reducedMotion = useReducedMotion();
 
@@ -111,7 +112,7 @@ export function SetupScreen({ onStart, onTeacher, onlineEnabled }: { onStart: (g
           <SceneBoundary>
             <Suspense fallback={null}>
               <Board3D layout={SHOWCASE_LAYOUT} positions={[0, 5, 11, 19]} active={0} die={5} spin={null} fx={null}
-                reduced={reducedMotion} showcase />
+                reduced={reducedMotion} animals={DEFAULT_PETS} showcase />
             </Suspense>
           </SceneBoundary>
         </div>
@@ -221,22 +222,33 @@ export function SetupScreen({ onStart, onTeacher, onlineEnabled }: { onStart: (g
                       onChange={(e) => setName(i, e.target.value)}
                     />
                   </label>
-                  <div className="avs" role="group" aria-label={`玩家 ${i + 1} 的角色`}>
-                    {AVATAR_IDS.map((a) => {
-                      const disabled = taken.includes(a) && p.avatarId !== a;
-                      return (
-                        <button
-                          key={a}
-                          className="av"
-                          aria-pressed={p.avatarId === a}
-                          disabled={disabled}
-                          aria-label={AVATAR_NAME[a] + (disabled ? '（已被選走）' : '')}
-                          onClick={() => setAvatar(i, a)}
-                        >
-                          <Avatar id={a} size={44} />
-                        </button>
-                      );
-                    })}
+                  <div className="pet-picker">
+                    <div className="pet-tabs" role="group" aria-label={`玩家 ${i + 1} 的動物分類`}>
+                      {PET_GROUPS.map((group, g) => (
+                        <button type="button" key={group.label} className="pet-tab" aria-pressed={groups[i] === g}
+                          onClick={() => setGroups((gs) => gs.map((value, idx) => (idx === i ? g : value)))}>{group.label}</button>
+                      ))}
+                    </div>
+                    <div className="avs" role="group" aria-label={`玩家 ${i + 1} 的角色：${PET_GROUPS[groups[i]].label}`}>
+                      {PET_GROUPS[groups[i]].ids.map((a) => {
+                        const disabled = taken.includes(a) && p.avatarId !== a;
+                        return (
+                          <button
+                            type="button"
+                            key={a}
+                            className="av pet"
+                            aria-pressed={p.avatarId === a}
+                            disabled={disabled}
+                            aria-label={PET_NAME[a] + (disabled ? '（已被選走）' : '')}
+                            onClick={() => setAvatar(i, a)}
+                          >
+                            <img src={petIcon(a)} alt="" width={64} height={64} />
+                            <span>{PET_NAME[a]}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <p className="pet-chosen">目前角色：<img src={petIcon(p.avatarId)} alt="" width={28} height={28} />{PET_NAME[p.avatarId]}</p>
                   </div>
                 </div>
               </div>

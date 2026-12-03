@@ -12,6 +12,7 @@ import { useRollAnimation } from './useRollAnimation';
 import { canSpeak, speak, useStopSpeechOnChange } from '../../lib/speech';
 import { setZhuyin, useZhuyin } from '../../lib/zhuyin';
 import { Icon } from '../../components/common/Icon';
+import { PET_NAME, petFor, petIcon, seatPet } from '../../domain/pets';
 import { loadSettings } from '../../repositories/settingsRepo';
 import type { Seat, Snapshot, OnlineGame as Game, Outcome } from './roomClient';
 import type { ThemeNames } from './localRoom';
@@ -33,6 +34,8 @@ type Props = {
   local?: LocalTools;
   /** 自訂題庫的主題名稱；內建卷不用給。 */
   themeNames?: ThemeNames;
+  /** 同機遊玩時每位玩家選的動物；跨裝置房間依加入順序配。 */
+  animals?: string[];
 };
 
 const letter = (i: number) => String.fromCharCode(65 + i);
@@ -123,7 +126,7 @@ export default function OnlineGame({ themeNames, ...props }: Props) {
   return <ThemeNamesContext.Provider value={themeNames}><GameView {...props} /></ThemeNamesContext.Provider>;
 }
 
-function GameView({ seat, snapshot, game, enabled, send, local }: Omit<Props, 'themeNames'>) {
+function GameView({ seat, snapshot, game, enabled, send, local, animals }: Omit<Props, 'themeNames'>) {
   const [reduced, setReduced] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
   const [sound, setSound] = useState(soundEnabled);
   useEffect(() => {
@@ -151,6 +154,7 @@ function GameView({ seat, snapshot, game, enabled, send, local }: Omit<Props, 't
   const canAct = enabled && !animation;
   const die = game.lastRoll?.points ?? 1;
   const online = snapshot.room.players[game.currentPlayer]?.online;
+  const pets = game.players.map((_, i) => petFor(animals?.[i]) ?? seatPet(i));
   const tileName = (position: number) => {
     const theme = game.layout[position];
     return position === 0 ? '起點' : theme ? themeName(theme) : '自主挑戰';
@@ -204,7 +208,7 @@ function GameView({ seat, snapshot, game, enabled, send, local }: Omit<Props, 't
       </div>
       <Suspense fallback={<p>正在載入棋盤……</p>}>
         <Board3D layout={game.layout} positions={positions} active={game.currentPlayer} die={die}
-          spin={animation?.spin ?? null} fx={fx} reduced={reduced} originRef={tileOrigin} zoomable={student} />
+          spin={animation?.spin ?? null} fx={fx} reduced={reduced} originRef={tileOrigin} zoomable={student} animals={pets} />
       </Suspense>
       {/* 3D 棋盤是圖像，螢幕報讀改念這份文字版 */}
       <div className="sr">
@@ -214,8 +218,9 @@ function GameView({ seat, snapshot, game, enabled, send, local }: Omit<Props, 't
       <div className="online-hud online-hud-bottom">
         {student && <ul className="online-score-strip" aria-label="玩家分數與印章">
           {game.players.map((p, i) => <li key={p.name} className={(i === game.currentPlayer ? 'now ' : '') + (i === snapshot.playerIndex ? 'me' : '')}>
-            <span className="online-dot" style={{ background: PAWN_COLORS[i % PAWN_COLORS.length] }} aria-hidden="true" />
-            <strong>{p.name}{i === snapshot.playerIndex ? '（你）' : ''}</strong>
+            <img className="online-pet" src={petIcon(pets[i])} alt="" width={36} height={36}
+              style={{ borderColor: PAWN_COLORS[i % PAWN_COLORS.length] }} />
+            <strong>{p.name}{i === snapshot.playerIndex ? '（你）' : ''}<span className="sr">（{PET_NAME[pets[i]]}）</span></strong>
             <span className="online-stamps" aria-label={p.stamps.length + ' 枚印章'}>
               {SLOTS.map(({ id }) => <i key={id} className={p.stamps.includes(id) ? 'on' : undefined}
                 style={{ background: p.stamps.includes(id) ? THEME_COLORS[id] : '#e6ece9' }} />)}

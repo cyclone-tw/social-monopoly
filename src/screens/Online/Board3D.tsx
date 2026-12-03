@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { petFor, petModel } from '../../domain/pets';
 import { GRID, TILE_COUNT } from '../../domain/board.geometry';
 import { SLOTS } from '../../domain/themes.config';
 import type { ThemeId } from '../../domain/types';
@@ -31,7 +33,10 @@ type Props = Frame & {
   zoomable?: boolean;
   /** 首頁展示：鏡頭自動慢慢環繞，不顯示操作按鈕、不接受拖曳與縮放。 */
   showcase?: boolean;
+  /** 每位玩家的 3D 動物（public/pets）；沒給或載不到就用原本的彩色棋子。 */
+  animals?: (string | null | undefined)[];
 };
+type PetRig = { mixer: THREE.AnimationMixer; actions: Map<string, THREE.AnimationAction>; current: THREE.AnimationAction | null };
 
 function labelTexture(lines: string[], { bg = 'rgba(0,0,0,0)', fg = '#1d3b33', size = 64 } = {}) {
   const canvas = document.createElement('canvas');
@@ -58,7 +63,7 @@ const MIN_ZOOM = 0.5;
 const MAX_ZOOM = 1.6;
 const clampZoom = (z: number) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z));
 
-export default function Board3D({ layout, positions, active, die, spin, fx, reduced, originRef, zoomable = false, showcase = false }: Props) {
+export default function Board3D({ layout, positions, active, die, spin, fx, reduced, originRef, zoomable = false, showcase = false, animals }: Props) {
   const origin = useRef(originRef);
   origin.current = originRef;
   const container = useRef<HTMLDivElement>(null);
@@ -73,6 +78,9 @@ export default function Board3D({ layout, positions, active, die, spin, fx, redu
   const options = useRef({ zoomable, showcase });
   options.current = { zoomable, showcase };
   const layoutKey = layout.map((theme) => theme || '-').join(',');
+  const animalsRef = useRef(animals);
+  animalsRef.current = animals;
+  const animalsKey = (animals ?? []).map((id) => petFor(id) ?? '-').join(',');
 
   useEffect(() => {
     frame.current = { positions, active, die, spin, fx, reduced };
@@ -251,10 +259,47 @@ export default function Board3D({ layout, positions, active, die, spin, fx, redu
       const eyes = [-0.05, 0.05].map((x) => { const eye = new THREE.Mesh(eyeGeo, eyeMat); eye.position.set(x, 0.48, 0.125); return eye; });
       inner.add(baseMesh, body, head, ...eyes);
       pawn.add(inner);
-      pawn.userData = { inner, lastStep: Math.floor(frame.current.positions[index]), heading: 0 };
+      pawn.userData = { inner, figure: [body, head, ...eyes], lastStep: Math.floor(frame.current.positions[index]), heading: 0, rig: null as PetRig | null };
       scene.add(shadowy(pawn, true, false));
       return pawn;
     });
+    // 3D 動物：載好就把彩色棋子的身體換成動物，底座留著當玩家顏色。
+    let disposed = false;
+    const loader = new GLTFLoader();
+    (animalsRef.current ?? []).forEach((id, index) => {
+      const pet = petFor(id);
+      const pawn = pawns[index];
+      if (!pet || !pawn) return;
+      loader.load(petModel(pet), (gltf) => {
+        if (disposed) return;
+        const model = gltf.scene;
+        const box = new THREE.Box3().setFromObject(model);
+        const size = box.getSize(new THREE.Vector3());
+        const scale = 0.7 / Math.max(size.x, size.y, size.z);
+        model.scale.setScalar(scale);
+        model.position.y = 0.06 - box.min.y * scale;
+        model.traverse((object) => { if (object instanceof THREE.Mesh) object.castShadow = true; });
+        (pawn.userData.figure as THREE.Object3D[]).forEach((part) => { part.visible = false; });
+        (pawn.userData.inner as THREE.Group).add(model);
+        const mixer = new THREE.AnimationMixer(model);
+        pawn.userData.rig = { mixer, actions: new Map(gltf.animations.map((clip) => [clip.name, mixer.clipAction(clip)])), current: null } satisfies PetRig;
+        draw.current?.();
+        render();
+      }, undefined, () => { /* 載不到就留著彩色棋子 */ });
+    });
+    // 一次性的動作（跳舞、點頭、搖頭）播到什麼時候
+    const petMoves = new Map<number, { name: string; until: number }>();
+    const playPet = (rig: PetRig, name: string, once: boolean) => {
+      const next = rig.actions.get(name) ?? rig.actions.get('idle');
+      if (!next || next === rig.current) return;
+      next.reset();
+      next.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, Infinity);
+      next.clampWhenFinished = once;
+      next.play();
+      if (rig.current) next.crossFadeFrom(rig.current, 0.2, false);
+      rig.current = next;
+    };
+
     const ringMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false });
     const ring = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.42, 40), ringMat);
     ring.rotation.x = -Math.PI / 2;
@@ -353,15 +398,21 @@ export default function Board3D({ layout, positions, active, die, spin, fx, redu
     const euler = new THREE.Euler();
     const tmp = new THREE.Vector3();
     let zoom = 1;
+    let lastT = 0;
 
     function render() {
       const { positions, active, die, spin, fx, reduced } = frame.current;
       const t = clock.getElapsedTime();
+      const dt = Math.min(0.1, Math.max(0, t - lastT));
+      lastT = t;
       const motion = !reduced;
 
       // 一次性特效
       if (fx && fx.key !== lastFx) {
         lastFx = fx.key;
+        const move = fx.kind === 'stamp' ? { name: 'dance', until: t + 3 } : fx.kind === 'wrong' ? { name: 'gesture-negative', until: t + 1.6 }
+          : fx.kind === 'correct' || fx.kind === 'practice' ? { name: 'gesture-positive', until: t + 1.6 } : null;
+        if (move) petMoves.set(fx.playerIndex, move);
         const pawn = pawns[fx.playerIndex];
         if (pawn && motion) {
           const at = tmp.copy(pawn.position).setY(0.6);
@@ -417,6 +468,16 @@ export default function Board3D({ layout, positions, active, die, spin, fx, redu
         const breathe = motion && i === active && !moving ? 1 + Math.sin(t * 4) * 0.04 : 1;
         const base = (i === active ? size * 1.18 : size);
         inner.scale.set(base / Math.sqrt(squash), base * squash * breathe, base / Math.sqrt(squash));
+        const rig = pawn.userData.rig as PetRig | null;
+        if (rig) {
+          const special = petMoves.get(i);
+          if (special && t > special.until) petMoves.delete(i);
+          if (!motion) playPet(rig, 'static', false);
+          else if (moving) playPet(rig, 'walk', false);
+          else if (special && t <= special.until) playPet(rig, special.name, special.name !== 'dance');
+          else playPet(rig, 'idle', false);
+          rig.mixer.update(motion ? dt : 0);
+        }
         const shakeStart = wrongShake.get(i);
         if (shakeStart !== undefined && t - shakeStart < 0.8) inner.rotation.z = Math.sin((t - shakeStart) * 30) * 0.28 * (1 - (t - shakeStart) / 0.8);
         else { inner.rotation.z = 0; wrongShake.delete(i); }
@@ -567,6 +628,7 @@ export default function Board3D({ layout, positions, active, die, spin, fx, redu
     draw.current();
     return () => {
       looping = false;
+      disposed = true;
       window.cancelAnimationFrame(rafId);
       observer.disconnect();
       host.removeEventListener('wheel', onWheel);
@@ -580,7 +642,10 @@ export default function Board3D({ layout, positions, active, die, spin, fx, redu
       scene.traverse((object) => {
         if (!(object instanceof THREE.Mesh)) return;
         geometries.add(object.geometry);
-        (Array.isArray(object.material) ? object.material : [object.material]).forEach((m) => materials.add(m));
+        (Array.isArray(object.material) ? object.material : [object.material]).forEach((m) => {
+          materials.add(m);
+          if ("map" in m && m.map instanceof THREE.Texture && !textures.includes(m.map)) textures.push(m.map);
+        });
       });
       geometries.forEach((geometry) => geometry.dispose());
       materials.forEach((material) => material.dispose());
@@ -590,7 +655,7 @@ export default function Board3D({ layout, positions, active, die, spin, fx, redu
       renderer.dispose();
       renderer.domElement.remove();
     };
-  }, [layoutKey]);
+  }, [layoutKey, animalsKey]);
 
   return (
     <div className="online-map">

@@ -363,8 +363,11 @@ function TaskPanel({ game, isHost, shared, yourTurn, enabled, send, shakeKey }: 
   const thinkLeft = useCountdown(game.task?.thinkMs ?? 0);
   useStopSpeechOnChange(game.openCard ? `${game.turn}-${game.currentPlayer}-${game.openCard.card.id}` : null);
   const zhuyin = useZhuyin();
+  // 老師試算表裡的圖片網址可能失效：載不到就整個拿掉圖片欄，不留破圖或空白
+  const [brokenImage, setBrokenImage] = useState('');
   if (!game.openCard) return null;
   const { card, theme } = game.openCard;
+  const scene = card.image && card.image !== brokenImage ? card.image : '';
   const choices = choicesOf(card);
   const tried = game.task?.tried ?? [];
   const feedback = game.feedback;
@@ -391,8 +394,8 @@ function TaskPanel({ game, isHost, shared, yourTurn, enabled, send, shakeKey }: 
             <Icon name="speaker" size={20} />{choices.length ? '全部朗讀' : '朗讀題目'}</button>}
         </div>
       </div>
-      <div className={'online-task-body' + (card.image ? ' has-scene' : '')}>
-      {card.image && <img className="online-scene" src={card.image} alt="" />}
+      <div className={'online-task-body' + (scene ? ' has-scene' : '')}>
+      {scene && <img className="online-scene" src={scene} alt="" referrerPolicy="no-referrer" onError={() => setBrokenImage(scene)} />}
       <div className="online-task-main">
       <div className="online-says"><p className="online-scenario">{card.scenario}</p><SpeakButton text={card.scenario} label="朗讀題目" /></div>
 

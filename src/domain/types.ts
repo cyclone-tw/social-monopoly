@@ -44,6 +44,8 @@ export interface TaskCard {
   /** 情境圖：站內路徑（/scenes/…）或 https 網址。 */
   image?: string;
   note?: string;
+  /** 分享這題的老師（老師自己填的稱呼，不放 email）。 */
+  contributor?: string;
 }
 
 export interface Tile {

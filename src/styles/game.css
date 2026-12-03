@@ -2000,3 +2000,22 @@ body:has(#setup.home)::before { display: none; }
 .av.pet span { font-size: 14px; font-weight: 600; color: var(--ink-2); }
 .pet-chosen { margin: 0; display: flex; align-items: center; gap: 6px; font-size: 15px; color: var(--muted); }
 @media (max-width: 520px) { .avs:has(.av.pet) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* 第 1 步：題目從哪裡來（示範題庫／老師自己的試算表） */
+.source-tabs { margin-bottom: 12px; }
+.sheet-source { display: grid; gap: 10px; }
+.sheet-url label { display: block; font-weight: 600; color: var(--ink-2); margin-bottom: 6px; }
+.sheet-url-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.sheet-url-row input {
+  flex: 1 1 280px; min-width: 0; min-height: 48px; padding: 10px 14px; font: inherit; font-size: 16px;
+  border-radius: var(--r-sm); border: 3px solid var(--line); background: var(--surface); color: var(--ink);
+}
+.sheet-url-row input:focus { border-color: var(--primary); outline: none; box-shadow: 0 0 0 4px var(--primary-soft); }
+.sheet-url-row .btn { min-height: 48px; }
+.sheet-help { margin: 6px 0 0; font-size: 15px; color: var(--muted); }
+.sheet-help a { color: var(--primary-ink); }
+.sheet-status { margin: 0; color: var(--ink-2); min-height: 1em; }
+.sheet-error { margin: 0; color: var(--danger); font-weight: 600; }
+.sheet-issues { font-size: 15px; color: var(--ink-2); }
+.sheet-issues summary { cursor: pointer; font-weight: 600; min-height: 32px; }
+.sheet-issues ul { margin: 6px 0 0; padding-left: 1.4em; }

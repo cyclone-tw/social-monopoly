@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import { TILE_COUNT } from '../../domain/board.geometry';
 import type { Roll } from './roomClient';
 
-const rollMs = 950;
-const stepMs = 275;
+const rollMs = 1400;
+const stepMs = 320;
 
 export function useRollAnimation(roll: Roll | null, reduced: boolean) {
   const revision = roll?.revision;

@@ -36,3 +36,7 @@ export function createDie(bodyMaterial: THREE.Material, pipMaterial: THREE.Mater
 export function setDieResult(die: THREE.Object3D, result: number) {
   die.quaternion.copy(resultRotations[result - 1]);
 }
+
+export function dieResultQuaternion(result: number) {
+  return resultRotations[result - 1].clone();
+}

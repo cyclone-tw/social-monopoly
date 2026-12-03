@@ -119,3 +119,150 @@
   .online-entry { grid-template-columns:minmax(0,1fr); }
   .online-page { padding:12px; }
 }
+
+/* ── 自主作答、回饋與動態效果 ── */
+.online-confetti { position:fixed; inset:0; width:100vw; height:100vh; pointer-events:none; z-index:50; }
+.online-mode { font-size:.8rem; font-weight:750; margin-inline-start:8px; padding:3px 10px; border-radius:99px; background:#fff1c9; color:#6b4b00; vertical-align:middle; }
+.online-toggles { display:flex; gap:14px; flex-wrap:wrap; }
+.online-turn { display:flex; align-items:center; gap:8px; font-size:1.1rem; }
+.online-map { background:linear-gradient(#bfe6f7 0%, #e3f4fb 55%, #eaf6e6 100%); }
+.online-roll { font-size:1.15rem; padding-inline:26px !important; }
+.online-glow { animation:online-glow 1.4s ease-in-out infinite; }
+@keyframes online-glow { 0%,100% { box-shadow:0 0 0 0 #f7b52c99; transform:scale(1); } 50% { box-shadow:0 0 0 10px #f7b52c00; transform:scale(1.05); } }
+.online-theme-pick { color:#1d2b27 !important; border:2px solid #0002 !important; }
+.online-choices { display:grid; gap:10px; }
+.online-page button.online-choice-btn {
+  display:flex; align-items:center; gap:12px; text-align:start; min-height:58px; font-size:1.08rem;
+  background:#fff; color:#173f38; border:2px solid #b9d2c9; box-shadow:0 3px 0 #b9d2c9; transition:transform .12s, box-shadow .12s, border-color .12s;
+}
+.online-page button.online-choice-btn:hover:not(:disabled) { transform:translateY(-2px); box-shadow:0 5px 0 #b9d2c9; }
+.online-page button.online-choice-btn.selected { border-color:#2257ab; background:#eaf1ff; box-shadow:0 3px 0 #2257ab; }
+.online-page button.online-choice-btn.tried { background:#f4f4f4; color:#7d7d7d; text-decoration:line-through; box-shadow:none; opacity:.8; }
+.online-choice-mark { flex:none; display:grid; place-items:center; width:34px; height:34px; border-radius:50%; background:#e3f3eb; font-weight:850; }
+.selected .online-choice-mark { background:#2257ab; color:#fff; }
+.tried .online-choice-mark { background:#ffd9d9; color:#a32020; }
+.online-options li.tried { color:#8a8a8a; text-decoration:line-through; }
+.online-options li.answer { font-weight:800; color:#14684f; }
+.online-page button.online-submit { font-size:1.1rem; padding-inline:28px; }
+.online-page button.online-submit.thinking { background:#8fb5aa; }
+.online-feedback { display:grid; gap:6px; padding:12px 14px; border-radius:12px; line-height:1.5; }
+.online-wrong { background:#fff0ee; border:2px solid #f2a7a0; color:#7d2020; }
+.online-right { background:#eafaf0; border:2px solid #7fd3a4; color:#135c3a; }
+.online-guide { display:grid; gap:6px; padding:10px 12px; border-radius:10px; background:#eef6ff; }
+.online-host-notes { display:grid; gap:6px; padding-top:8px; border-top:1px dashed #b9d2c9; }
+.online-outcome { text-align:center; justify-items:center; }
+.online-outcome.good { background:linear-gradient(#f3fff7, #fffbe8); }
+.online-outcome.practice { background:linear-gradient(#f2f7ff, #fffbe8); }
+.online-outcome h2 { font-size:1.6rem; }
+.online-outcome .online-feedback { text-align:start; width:100%; }
+.online-outcome-badge { font-size:3rem; line-height:1; animation:online-bounce 1s ease-out; }
+.online-points { display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:center; }
+.online-points-num { font-size:1.5rem; font-weight:900; color:#b35f00; animation:online-pop-in .6s .2s both cubic-bezier(.2,1.6,.4,1); }
+.online-stamp-earned { padding:6px 12px; border-radius:99px; font-weight:800; color:#1d2b27; animation:online-stamp .7s .5s both cubic-bezier(.2,1.6,.4,1); }
+.online-observe { width:100%; display:grid; gap:6px; padding-top:8px; border-top:1px dashed #b9d2c9; }
+.online-stamps { display:inline-flex; gap:3px; }
+.online-stamps i { width:14px; height:14px; border-radius:50%; border:1px solid #0001; }
+.online-stamps i.on { animation:online-pop-in .5s both cubic-bezier(.2,1.6,.4,1); }
+.online-score { font-weight:800; min-width:4em; text-align:end; }
+.online-records summary { cursor:pointer; list-style:none; }
+.online-records summary h2 { display:inline; }
+.online-records summary::before { content:'▸ '; }
+.online-records[open] summary::before { content:'▾ '; }
+.online-table { width:100%; border-collapse:collapse; font-size:.95rem; }
+.online-table :is(th,td) { padding:6px; border-bottom:1px solid #d9e7e1; text-align:center; }
+.online-table tbody th { text-align:start; }
+.online-mode-pick { display:grid; gap:4px; }
+.online-mode-pick .online-choice { align-items:flex-start; font-weight:400; }
+.online-mode-pick input { margin-top:6px; }
+.online-pop { animation:online-pop-in .45s both cubic-bezier(.2,1.4,.4,1); }
+.online-shake { animation:online-shake .55s both; }
+@keyframes online-pop-in { from { transform:scale(.7); opacity:0; } to { transform:scale(1); opacity:1; } }
+@keyframes online-shake { 0%,100% { transform:translateX(0); } 15%,55% { transform:translateX(-10px); } 35%,75% { transform:translateX(10px); } }
+@keyframes online-bounce { 0% { transform:scale(0) rotate(-30deg); } 60% { transform:scale(1.3) rotate(10deg); } 100% { transform:scale(1) rotate(0); } }
+@keyframes online-stamp { 0% { transform:scale(2.4) rotate(-12deg); opacity:0; } 100% { transform:scale(1) rotate(-4deg); opacity:1; } }
+@media (prefers-reduced-motion: reduce) {
+  .online-glow, .online-pop, .online-shake, .online-outcome-badge, .online-points-num, .online-stamp-earned, .online-stamps i.on { animation:none; }
+}
+
+/* ── QR Code 邀請 ── */
+.online-qr-box { display:grid; grid-template-columns:minmax(140px, 190px) 1fr; gap:14px; align-items:center; }
+.online-qr-box > div { display:grid; gap:8px; }
+.online-qr { width:100%; height:auto; border-radius:10px; border:1px solid var(--room-edge); }
+.online-projector { border:none; border-radius:22px; padding:clamp(18px, 3vw, 36px); text-align:center; color:#173f38; background:#f7fbf8; max-width:min(92vw, 720px); }
+.online-projector::backdrop { background:#0d2620cc; }
+.online-projector[open] { display:grid; gap:14px; justify-items:center; }
+.online-projector h2 { font-size:clamp(1.4rem, 3vw, 2.2rem); margin:0; }
+.online-qr-big { width:min(70vh, 80vw, 560px); height:auto; }
+.online-projector-code { font-size:clamp(1.3rem, 3vw, 2rem); margin:0; }
+.online-projector p { margin:0; }
+.online-projector button { min-height:48px; padding:9px 22px; border:0; border-radius:12px; background:#176454; color:#fff; font:inherit; font-weight:750; cursor:pointer; }
+@media (max-width: 550px) { .online-qr-box { grid-template-columns:1fr; justify-items:center; } .online-qr { max-width:220px; } }
+
+/* ── 學生端：大棋盤＋全螢幕題卡 ── */
+.online-student { grid-template-columns:minmax(0, 1fr); }
+.online-student .online-canvas { height:clamp(320px, calc(100vh - 330px), 900px); }
+.online-score-strip { list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; gap:6px 10px; font-size:.92rem; }
+.online-score-strip li { display:flex; align-items:center; gap:6px; padding:4px 10px; border-radius:99px; background:#eef5f1; }
+.online-score-strip li.now { background:#fff1c9; box-shadow:0 0 0 2px #f7b52c inset; }
+.online-score-strip li.me strong { color:#14684f; }
+.online-score-strip .online-stamps i { width:10px; height:10px; }
+.online-overlay {
+  position:fixed; inset:0; z-index:40; display:grid; place-items:center; padding:clamp(10px, 3vw, 32px);
+  background:radial-gradient(circle at center, #0d262099, #071713e6); backdrop-filter:blur(3px);
+  animation:online-dim .35s ease-out both; overflow:auto;
+}
+.online-overlay-card {
+  width:min(820px, 100%); max-height:100%; overflow:auto; outline:none; border-radius:22px;
+  animation:online-from-tile .7s cubic-bezier(.2,1.25,.35,1) both; transform-origin:center;
+}
+.online-overlay-card > .online-panel { box-shadow:0 24px 60px #0007; }
+.online-overlay-card > .online-panel + .online-panel { margin-top:12px; }
+.online-overlay .online-scenario { font-size:clamp(1.25rem, 2.6vw, 1.7rem); }
+.online-overlay .online-panel h2 { font-size:clamp(1.3rem, 2.4vw, 1.7rem); }
+.online-overlay .online-page button.online-choice-btn, .online-overlay button.online-choice-btn { font-size:clamp(1.1rem, 2.2vw, 1.35rem); min-height:64px; }
+.online-overlay .online-pop { animation:none; }
+.online-scene { width:100%; max-height:42vh; object-fit:cover; border-radius:14px; background:#eef5f1; }
+.online-task-body, .online-task-main { display:grid; align-content:start; gap:12px; min-width:0; }
+/* 橫放的平板與電腦：圖放左、題目與選項放右，整張圖不裁切，選項和送出鈕留在畫面內。 */
+@media (orientation: landscape) and (min-width: 700px) {
+  .online-overlay-card:has(.has-scene) { width:min(1120px, 100%); }
+  .online-task-body.has-scene { grid-template-columns:minmax(0, 1fr) minmax(0, 1.1fr); gap:clamp(14px, 2vw, 24px); align-items:start; }
+  .online-task-body.has-scene .online-scene { max-height:none; aspect-ratio:4 / 3; position:sticky; top:0; }
+}
+.online-page button.online-next { justify-self:stretch; width:100%; font-size:1.15rem; min-height:56px; }
+@keyframes online-dim { from { background-color:transparent; backdrop-filter:blur(0); opacity:0; } to { opacity:1; } }
+@keyframes online-from-tile {
+  0% { transform:translate(var(--from-x, 0), var(--from-y, 0)) scale(.06) rotate(-12deg); opacity:.2; }
+  55% { opacity:1; }
+  75% { transform:translate(0, 0) scale(1.03) rotate(1deg); }
+  100% { transform:none; opacity:1; }
+}
+.online-overlay.calm, .online-overlay.calm .online-overlay-card { animation:online-fade .2s both; }
+@keyframes online-fade { from { opacity:0; } to { opacity:1; } }
+@media (prefers-reduced-motion: reduce) {
+  .online-overlay, .online-overlay-card { animation:online-fade .2s both; }
+}
+.online-overlay-card:focus, .online-overlay-card:focus-visible { box-shadow:none; outline:none; }
+.online-page:has(.online-student) .online-top { display:none; }
+.online-student .online-canvas { height:clamp(300px, min(calc(100vh - 395px), 92vw), 900px); }
+
+/* 教師試算表設定與學生點選代號 */
+.online-sheet { margin-top: 18px; padding-top: 14px; border-top: 1px solid rgba(20, 40, 80, 0.12); display: grid; gap: 8px; }
+.online-sheet h3 { margin: 0; font-size: 1.05rem; }
+.online-sheet form { display: grid; gap: 8px; }
+.online-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.online-guide ol { padding-left: 1.4em; display: grid; gap: 8px; line-height: 1.6; }
+.online-guide summary { cursor: pointer; font-weight: 700; }
+.online-code-block { max-height: 240px; overflow: auto; font-size: 0.78rem; background: #f4f6fa; padding: 10px; border-radius: 8px; white-space: pre; }
+.online-roster-pick { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.online-roster-chip { position: relative; }
+.online-roster-chip input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.online-roster-chip span { display: inline-block; min-width: 4.5em; min-height: 48px; padding: 10px 16px; border-radius: 999px; border: 2px solid #c9d3e6;
+  background: #fff; font-size: 1.15rem; font-weight: 700; text-align: center; }
+.online-roster-chip input:checked + span { background: #2f6fde; border-color: #2f6fde; color: #fff; }
+.online-roster-chip input:focus-visible + span { outline: 3px solid #f2b84b; outline-offset: 2px; }
+/* 看起來像按鈕的連結：開啟試算表、用 Google 登入。 */
+.online-page a.online-button-link { display:inline-flex; align-items:center; justify-content:center; min-height:48px; padding:9px 15px;
+  border-radius:12px; border:1px solid #a7c7ba; background:#e3f3eb; color:#173f38; font-weight:750; text-decoration:none; }
+.online-page a.online-google { background:#176454; border-color:#176454; color:#fff; }
+.online-sheet ul { margin:0; padding-left:1.2em; display:grid; gap:6px; }

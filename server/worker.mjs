@@ -1,5 +1,7 @@
-import { createRoom, joinRoom, removePlayer, startRoom, publicRoom, RoomError } from './room.mjs';
-import { createGame, gameCommand, publicGame } from './game.mjs';
+import { createRoom, joinRoom, removePlayer, startRoom, publicRoom, setRoster, openSeats, RoomError } from './room.mjs';
+import { createGame, gameCommand, publicGame, MODES } from './game.mjs';
+import { authRoute, teacherSession } from './auth.mjs';
+export { Teacher } from './teacher.mjs';
 import deckA from '../src/data/deckA.json';
 import deckB from '../src/data/deckB.json';
 
@@ -22,20 +24,30 @@ export default {
     if (request.headers.has('Origin') && request.headers.get('Origin') !== url.origin) {
       return failure('invalid_origin', 403);
     }
+    if (url.pathname.startsWith('/api/auth/') || url.pathname.startsWith('/api/teacher')) {
+      const ip = request.headers.get('CF-Connecting-IP') || 'local';
+      if (!(await env.ROOM_RATE.limit({ key: ip })).success) return failure('rate_limited', 429);
+      return authRoute(request, env, url);
+    }
     const create = request.method === 'POST' && url.pathname === '/api/rooms';
-    const match = url.pathname.match(/^\/api\/rooms\/([A-HJ-NP-Z2-9]{9})\/(join|start|remove|command|state|live|stats)$/);
+    const match = url.pathname.match(/^\/api\/rooms\/([A-HJ-NP-Z2-9]{9})\/(join|start|remove|command|state|live|stats|records|sheet|roster)$/);
     if (!create && !match) return failure('not_found', 404);
     const action = create ? 'create' : match[2];
-    const read = action === 'live' || action === 'stats';
+    const read = ['live', 'stats', 'records', 'roster'].includes(action);
     if (request.method !== (read ? 'GET' : 'POST')) return failure('method', 405);
     const ip = request.headers.get('CF-Connecting-IP') || 'local';
     if (!(await env.ROOM_RATE.limit({ key: ip })).success) return failure('rate_limited', 429);
     if (!read && Number(request.headers.get('Content-Length')) > 2048) return failure('request_too_large', 413);
 
+    // 已用 Google 登入的老師開房：房間記下是哪位老師，紀錄寫進他的試算表。只由伺服器帶入，用戶端無法指定。
+    const teacher = create ? (await teacherSession(request, env))?.sub : null;
     for (let attempt = 0; attempt < (create ? 3 : 1); attempt++) {
       const roomCode = create ? code() : match[1];
       const stub = env.ROOMS.get(env.ROOMS.idFromName(roomCode));
-      const response = await stub.fetch(new Request(`https://room/${action}`, request));
+      const internal = new URL(`https://room/${action}`);
+      internal.searchParams.set('code', roomCode);
+      if (teacher) internal.searchParams.set('teacher', teacher);
+      const response = await stub.fetch(new Request(internal, request));
       if (!create || !response.ok && response.status !== 409) return response;
       if (response.ok) return reply({ ...(await response.json()), roomCode }, 201);
     }
@@ -91,6 +103,8 @@ export class Room {
       room: visible,
       game: game && publicGame(game, role.isHost),
       hostOnline: connected.has(room.hostId),
+      // 只給教師：試算表連線狀態（不含網址與金鑰）。
+      ...(role.isHost ? { sheet: saved.sheetStatus ?? null, linked: Boolean(saved.teacher) } : {}),
       ...role,
     };
   }
@@ -108,17 +122,23 @@ export class Room {
   }
 
   async fetch(request) {
-    const action = new URL(request.url).pathname.slice(1);
+    const url = new URL(request.url);
+    const action = url.pathname.slice(1);
+    this.code = url.searchParams.get('code') || this.code;
     let body = {};
     if (request.method === 'POST') {
       try { body = await readBody(request); } catch (error) {
         return error.code === 'request_too_large' ? failure(error.code, 413) : failure('invalid_json', 400);
       }
     }
+    // 讀老師的試算表可能要好幾秒，先在鎖外完成，避免整間房卡住。
+    let sheetResult = null;
+    if (action === 'sheet') sheetResult = await this.checkSheet(body);
+    if (action === 'create') this.teacher = url.searchParams.get('teacher') || null;
     return this.ctx.blockConcurrencyWhile(async () => {
-      try { return await this.handle(request, action, body); } catch (error) {
+      try { return await this.handle(request, action, body, sheetResult); } catch (error) {
         if (error instanceof RoomError) {
-          const status = { already_exists: 409, stale_revision: 409, host_only: 403, not_your_turn: 403 };
+          const status = { already_exists: 409, stale_revision: 409, host_only: 403, not_your_turn: 403, not_in_roster: 403 };
           return failure(error.code, status[error.code] || 400);
         }
         console.error('room_operation_failed', action);
@@ -127,13 +147,32 @@ export class Room {
     });
   }
 
-  async handle(request, action, body) {
+  /** 驗證是教師後讀老師試算表的名單。回傳 { config }、{ clear } 或 { error }；不寫入任何狀態。 */
+  async checkSheet(body) {
+    const saved = await this.ctx.storage.get('room');
+    if (!saved || roleOf(saved, body.token)?.isHost !== true) return { error: 'host_only' };
+    if (!saved.teacher) return { error: 'not_logged_in' };
+    if (body.clear === true) return { clear: true };
+    try {
+      const response = await this.teacherStub(saved.teacher).fetch('https://teacher/roster', { method: 'POST', body: '{}' });
+      const data = await response.json();
+      return response.ok ? { config: data } : { error: data.error || 'sheet_error' };
+    } catch {
+      return { error: 'sheet_error' };
+    }
+  }
+
+  teacherStub(sub) {
+    return this.env.TEACHERS.get(this.env.TEACHERS.idFromName('g:' + sub));
+  }
+
+  async handle(request, action, body, sheetResult) {
     let saved = await this.ctx.storage.get('room');
     if (action === 'create') {
       if (saved) throw new RoomError('already_exists');
       const hostToken = token();
       const room = createRoom({ hostId: hostToken, playerLimit: Number(this.env.PLAYER_LIMIT ?? 10) });
-      saved = { room, game: null };
+      saved = { room, game: null, code: this.code, expiresAt: Date.now() + lifetime, ...(this.teacher ? { teacher: this.teacher } : {}) };
       await this.ctx.storage.put('room', saved);
       await this.ctx.storage.setAlarm(Date.now() + lifetime);
       return reply({ token: hostToken });
@@ -148,7 +187,8 @@ export class Room {
       return reply({ token: playerToken }, 201);
     }
     if (action === 'live') return this.connect(request, saved);
-    const key = action === 'stats' ? request.headers.get('Authorization')?.match(/^Bearer (\S+)$/)?.[1] : body.token;
+    if (action === 'roster') return reply({ roster: saved.room.status === 'waiting' ? openSeats(saved.room) : null });
+    const key = action === 'stats' || action === 'records' ? request.headers.get('Authorization')?.match(/^Bearer (\S+)$/)?.[1] : body.token;
     const role = roleOf(saved, key);
     if (!role) return failure('unauthorized', 401);
     if (action === 'state') return reply(this.snapshot(saved, role));
@@ -156,20 +196,60 @@ export class Room {
       if (!role.isHost) return failure('host_only', 403);
       return reply({ seats: saved.room.players.length, online: this.snapshot(saved, role).room.players.filter((p) => p.online).length, turn: saved.game?.turn ?? 0 });
     }
+    if (action === 'records') {
+      if (!role.isHost) return failure('host_only', 403);
+      const events = [...(await this.ctx.storage.list({ prefix: 'ev:' })).values()];
+      return reply({ sessionId: saved.game?.sessionId ?? null, events, central: await this.centralStatus(saved) });
+    }
     if (action === 'start') {
       if (body.deck !== 'A' && body.deck !== 'B') return failure('invalid_deck', 400);
+      const mode = body.mode ?? 'self';
+      if (!MODES.includes(mode)) return failure('invalid_mode', 400);
       saved.room = startRoom(saved.room, key);
-      saved.game = createGame(saved.room, body.deck === 'B' ? deckB : deckA);
-      saved.game.deck = body.deck;
+      const now = Date.now();
+      const sessionId = (saved.code || 'ROOM') + '-' + now.toString(36).toUpperCase();
+      saved.game = createGame(saved.room, body.deck === 'B' ? deckB : deckA, Math.random, { mode, sessionId, deck: body.deck, now });
+    } else if (action === 'sheet') {
+      if (sheetResult.error === 'host_only') throw new RoomError('host_only');
+      const at = new Date().toISOString();
+      if (sheetResult.error) {
+        // 連不上就不改目前設定，只回報原因；已連上的試算表照常寫入。
+        saved.sheetStatus = { ...(saved.sheetStatus?.connected ? saved.sheetStatus : { connected: false }), error: sheetResult.error, at };
+      } else if (sheetResult.clear) {
+        // 這局不使用試算表：不讀名單、不寫紀錄（紀錄仍保存在房間 24 小時）。
+        saved.detached = true;
+        saved.sheetStatus = { connected: false, detached: true, error: null, at };
+        if (saved.room.status === 'waiting' && saved.room.roster) saved.room = setRoster(saved.room, key, null);
+      } else {
+        const { config } = sheetResult;
+        const reattach = saved.detached;
+        delete saved.detached;
+        const waiting = saved.room.status === 'waiting';
+        if (waiting) saved.room = setRoster(saved.room, key, config.roster.length ? config.roster : null);
+        saved.sheetStatus = {
+          connected: true, title: config.title, rosterCount: config.roster.length, skipped: config.skipped,
+          rosterApplied: waiting, error: config.error || null, at,
+        };
+        // 先前暫停寫入的這局紀錄，重新連上後一併補寫。
+        if (reattach && saved.game) saved.outbox = [...(saved.outbox || []), ...(await this.ctx.storage.list({ prefix: 'ev:' })).values()];
+      }
     } else if (action === 'remove') {
       if (body.revision !== saved.room.revision) throw new RoomError('stale_revision');
       saved.room = removePlayer(saved.room, key, body.index);
     } else if (action === 'command') {
       if (!saved.game) throw new RoomError('room_not_started');
-      const { type, result, theme, option, revision: expectedRevision } = body;
-      saved.game = gameCommand(saved.game, { actorId: key, hostId: saved.room.hostId, expectedRevision, type, result, theme, option });
+      const { type, result, theme, option, level, revision: expectedRevision } = body;
+      saved.game = gameCommand(saved.game, { actorId: key, hostId: saved.room.hostId, expectedRevision, type, result, theme, option, level });
     } else return failure('not_found', 404);
+    const events = saved.game?.events ?? [];
+    if (saved.game) saved.game.events = [];
+    if (events.length) {
+      // 房間先保存自己的副本（教師可當場查看、下載），再排入集中紀錄。
+      await this.ctx.storage.put(Object.fromEntries(events.map((event) => ['ev:' + event.eventId, event])));
+      if (this.destination(saved)) saved.outbox = [...(saved.outbox || []), ...events];
+    }
     await this.ctx.storage.put('room', saved);
+    if (saved.outbox?.length) await this.flushOutbox(saved);
     this.broadcast(saved);
     return reply(this.snapshot(saved, role));
   }
@@ -209,7 +289,51 @@ export class Room {
     });
   }
 
+  /** 紀錄要送去哪裡：開房的老師有用 Google 登入，就寫進他的試算表；否則只留在房間 24 小時。 */
+  destination(saved) {
+    return saved.teacher && !saved.detached ? { target: 'teacher' } : null;
+  }
+
+  ledger(saved) {
+    return this.destination(saved) && this.teacherStub(saved.teacher);
+  }
+
+  // 交給紀錄佇列；失敗時保留在房間，稍後由鬧鐘重試，不阻擋遊戲。
+  async flushOutbox(saved) {
+    const batch = saved.outbox || [];
+    const ledger = this.ledger(saved);
+    if (!batch.length || !ledger) return;
+    try {
+      const response = await ledger.fetch('https://teacher/add', { method: 'POST', body: JSON.stringify({ events: batch }) });
+      if (!response.ok) throw new Error('ledger_' + response.status);
+      saved.outbox = [];
+      await this.ctx.storage.put('room', saved);
+    } catch {
+      console.error('ledger_handoff_failed', batch.length);
+      await this.ctx.storage.setAlarm(Math.min(Date.now() + 30_000, saved.expiresAt ?? Infinity));
+    }
+  }
+
+  async centralStatus(saved) {
+    const dest = this.destination(saved);
+    if (!dest) return { configured: false, target: null, sent: 0, pending: 0, waiting: 0 };
+    const waiting = saved.outbox?.length || 0;
+    try {
+      const response = await this.ledger(saved).fetch('https://teacher/queue?session=' + encodeURIComponent(saved.game?.sessionId || ''));
+      return { configured: true, target: dest.target, waiting, ...(await response.json()) };
+    } catch {
+      return { configured: true, target: dest.target, waiting, sent: null, pending: null };
+    }
+  }
+
   async alarm() {
+    const saved = await this.ctx.storage.get('room');
+    if (saved && Date.now() < (saved.expiresAt ?? 0)) {
+      await this.flushOutbox(saved);
+      if (!saved.outbox?.length) await this.ctx.storage.setAlarm(saved.expiresAt);
+      return;
+    }
+    if (saved?.outbox?.length) await this.flushOutbox(saved);
     for (const ws of this.sockets()) ws.close(4004, 'room-expired');
     await this.ctx.storage.deleteAll();
   }

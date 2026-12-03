@@ -53,7 +53,7 @@ try {
   assert.equal(lobby.room.players.length, limit);
   assert.equal((await request(room + 'join', { name: '多一位' }, 400)).error, 'room_full');
   assert.equal((await request(room + 'start', { token: seats[0].token, deck: 'A' }, 403)).error, 'host_only');
-  await request(room + 'start', { token: hostToken, deck: 'A' });
+  await request(room + 'start', { token: hostToken, deck: 'A', mode: 'teacher' });
   const roles = await Promise.all(students.map((student) => student.until((s) => s.game?.phase === 'roll')));
   let active = roles.findIndex((s) => s.playerIndex === 0);
   const activeToken = seats[active].token;
@@ -73,13 +73,30 @@ try {
   assert.equal(restored.game.openCard.card.id, rolled.game.openCard.card.id);
   assert.ok(!('correctCriteria' in restored.game.openCard.card));
 
-  await request(room + 'command', { token: activeToken, type: 'submit', option: 0, revision: 1 });
-  await host.until((s) => s.game?.revision === 2 && s.game.submission);
-  await request(room + 'command', { token: hostToken, type: 'judge', result: 'done', revision: 2 });
-  await recovered.until((s) => s.game?.phase === 'turn_end');
-  await request(room + 'command', { token: activeToken, type: 'next', revision: 3 });
-  await host.until((s) => s.game?.revision === 4 && s.game.currentPlayer === (limit === 1 ? 0 : 1));
-  await request(room + 'command', { token: hostToken, type: 'finish', revision: 4 });
+  const hostView = await host.until((s) => s.game?.revision === 1);
+  const card = hostView.game.openCard.card;
+  assert.ok(!('accept' in restored.game.openCard.card), '學生端不應拿到正解');
+  let revision = 1;
+  if (card.autoCheck) {
+    // 有正解的題目立即回饋，不必等教師判定；太快送出會被擋下。
+    assert.equal((await request(room + 'command', { token: activeToken, type: 'submit', option: card.accept[0], revision }, 400)).error, 'too_fast');
+    await new Promise((resolve) => setTimeout(resolve, 1600));
+    await request(room + 'command', { token: activeToken, type: 'submit', option: card.accept[0], revision });
+    revision += 1;
+  } else {
+    await request(room + 'command', { token: activeToken, type: 'submit', option: 0, revision });
+    await host.until((s) => s.game?.revision === revision + 1 && s.game.submission);
+    await request(room + 'command', { token: hostToken, type: 'judge', result: 'done', revision: revision + 1 });
+    revision += 2;
+  }
+  const ended = await recovered.until((s) => s.game?.phase === 'turn_end');
+  assert.ok(ended.game.outcome.points > 0);
+  await request(room + 'command', { token: activeToken, type: 'next', revision });
+  revision += 1;
+  await host.until((s) => s.game?.revision === revision && s.game.currentPlayer === (limit === 1 ? 0 : 1));
+  const records = await fetch(new URL('/api/rooms/' + roomCode + '/records', target), { headers: { Authorization: 'Bearer ' + hostToken } }).then((r) => r.json());
+  assert.equal(records.events.length, 1);
+  await request(room + 'command', { token: hostToken, type: 'finish', revision });
   await recovered.until((s) => s.game?.phase === 'finished');
   console.log(`房間支援 ${limit} 位玩家。全員同步、超額限制、輪流、斷線復原與教師結算均通過。`);
 } finally {

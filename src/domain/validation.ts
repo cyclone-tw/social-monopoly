@@ -128,6 +128,27 @@ export function validateDeck(raw: unknown): ImportReport {
       }
     });
 
+    const optionCount = options?.length || (type === 'truefalse' ? 2 : 0);
+    const rawCheck = c.check as { mode?: unknown; accept?: unknown; why?: unknown } | undefined;
+    let check: TaskCard['check'];
+    if (rawCheck !== undefined) {
+      const accept = Array.isArray(rawCheck?.accept) ? rawCheck.accept : [];
+      const valid = rawCheck?.mode === 'auto' && accept.length > 0 && accept.length < optionCount
+        && accept.every((i) => Number.isInteger(i) && (i as number) >= 0 && (i as number) < optionCount)
+        && new Set(accept).size === accept.length;
+      if (!valid) {
+        issues.push(issue('warning', 'W05', `第 ${n} 張：自動判定的正解設定不完整，自主練習時改走引導流程。`, { cardIndex: idx, cardId: id, field: 'check' }));
+      } else {
+        const rawWrong = (rawCheck as { wrong?: unknown }).wrong;
+        const wrong = rawWrong && typeof rawWrong === 'object' && !Array.isArray(rawWrong)
+          ? Object.fromEntries(Object.entries(rawWrong as Record<string, unknown>)
+            .filter(([k, v]) => /^\d$/.test(k) && Number(k) < optionCount && typeof v === 'string')
+            .map(([k, v]) => [k, (v as string).slice(0, 120)]))
+          : undefined;
+        check = { mode: 'auto', accept: accept as number[], why: typeof rawCheck.why === 'string' ? rawCheck.why.slice(0, 120) : '', ...(wrong ? { wrong } : {}) };
+      }
+    }
+
     const hasBlockingError = issues.some((i) => i.level === 'error' && i.cardIndex === idx);
     if (!hasBlockingError && THEME_IDS.includes(themeId)) {
       countsByTheme[themeId]++;
@@ -146,6 +167,8 @@ export function validateDeck(raw: unknown): ImportReport {
         scaffolds: scaffolds
           .filter((s) => s.level && s.text)
           .map((s) => ({ level: s.level as 1 | 2 | 3, text: s.text!, reduceOptionsTo: (s as { reduceOptionsTo?: number }).reduceOptionsTo })),
+        check,
+        image: typeof c.image === 'string' && /^(\/scenes\/[\w.-]+\.(?:webp|png|jpe?g)|https:\/\/[^\s"'<>]+)$/.test(c.image) && c.image.length <= 300 ? c.image : undefined,
         note: typeof c.note === 'string' ? c.note : undefined,
       });
     }

@@ -10,8 +10,14 @@
     "run_worker_first": ["/api/*"]
   },
   "vars": { "PLAYER_LIMIT": "10" },
-  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
+  "durable_objects": { "bindings": [
+    { "name": "ROOMS", "class_name": "Room" },
+    { "name": "TEACHERS", "class_name": "Teacher" }
+  ] },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["Room"] },
+    { "tag": "v2", "new_sqlite_classes": ["Teacher"] }
+  ],
   "ratelimits": [{
     "name": "ROOM_RATE",
     "namespace_id": "810251",

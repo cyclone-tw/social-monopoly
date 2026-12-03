@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>隱私權政策｜社交心任務</title>
+<link rel="icon" href="/favicon.svg">
+<style>
+  :root { color-scheme: light dark; --fg: #1f2933; --bg: #fbfaf7; --muted: #52606d; --line: #d9d4c7; --link: #0b5cad; }
+  @media (prefers-color-scheme: dark) { :root { --fg: #eceae4; --bg: #1c1d1f; --muted: #b3b0a8; --line: #3a3b3e; --link: #8cc4ff; } }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 17px/1.75 system-ui, -apple-system, "PingFang TC", "Noto Sans TC", sans-serif; }
+  main { max-width: 44rem; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
+  h1 { font-size: 1.75rem; line-height: 1.3; margin: 0 0 .25rem; }
+  h2 { font-size: 1.2rem; margin: 2.25rem 0 .5rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+  p, li { max-width: 40rem; }
+  ul { padding-left: 1.25rem; }
+  .muted { color: var(--muted); font-size: .95rem; }
+  a { color: var(--link); }
+</style>
+</head>
+<body>
+<main>
+  <h1>社交心任務 隱私權政策</h1>
+  <p class="muted">最後更新：2026 年 12 月 3 日</p>
+
+  <p>「社交心任務」是給老師帶學生練習社交情境的線上遊戲。平台只是練習的殼：學習紀錄存在老師自己的 Google 雲端硬碟，平台盡量少保存資料。這份說明寫清楚平台收集什麼、存在哪裡、保存多久。</p>
+
+  <h2>學生</h2>
+  <ul>
+    <li>學生不用登入，也不用 Google 帳號。加入房間時只選或填一個遊戲代號（例如「小樹」），請老師不要使用真實姓名。</li>
+    <li>每次作答會記下：房間代號、遊戲代號、題目編號、選了哪個選項、作答結果、提示次數、得分與時間。開放題的文字內容不寫進學習紀錄。</li>
+    <li>房間裡的資料保存 24 小時，之後自動刪除。</li>
+  </ul>
+
+  <h2>老師用 Google 登入時</h2>
+  <p>老師可以選擇用 Google 登入，讓學習紀錄長期寫進自己的試算表。平台只請求兩項權限：</p>
+  <ul>
+    <li><strong>openid</strong>：取得 Google 提供的帳號編號，用來認出是同一位老師。平台不取得老師的姓名、電子郵件或大頭照。</li>
+    <li><strong>drive.file</strong>：只能使用平台自己建立的檔案。平台會在老師的雲端硬碟建立一份「社交心任務學習紀錄」試算表，讀取其中的「學生名單」、寫入「學習紀錄」。平台看不到、也不能修改老師雲端硬碟裡的其他檔案。</li>
+  </ul>
+  <p>平台保存的老師資料只有：Google 帳號編號、那份試算表的編號與名稱、加密後的 Google 授權憑證，以及還沒寫進試算表的紀錄。登入狀態存在瀏覽器的 cookie，30 天後失效。</p>
+
+  <h2>Google 使用者資料的使用限制</h2>
+  <p>本平台使用和轉移從 Google API 取得的資訊時，遵守 <a href="https://developers.google.com/terms/api-services-user-data-policy" rel="noopener">Google API 服務使用者資料政策</a>，包括其中的「有限使用」規定。從 Google 取得的資料只用來把學習紀錄寫進老師的試算表、讀取學生名單；不出售、不用於廣告、不提供給其他人，也不用來訓練人工智慧模型。</p>
+
+  <h2>不做的事</h2>
+  <ul>
+    <li>沒有廣告，沒有追蹤用的 cookie 或第三方分析工具。</li>
+    <li>不把資料提供或出售給任何人。</li>
+  </ul>
+
+  <h2>資料存在哪裡</h2>
+  <ul>
+    <li>網站與房間資料由 Cloudflare 代管。Cloudflare 為了防止濫用，會短暫處理連線的 IP 位址。</li>
+    <li>學習紀錄試算表在老師自己的 Google 雲端硬碟，由老師管理、分享或刪除。</li>
+  </ul>
+
+  <h2>停止使用與刪除</h2>
+  <ul>
+    <li>「登出這台裝置」：清除這台裝置的登入狀態。</li>
+    <li>「解除與 Google 的連結」：撤銷平台的 Google 授權，並刪除平台保存的這位老師的所有資料。試算表留在老師的雲端硬碟，平台不再寫入。</li>
+    <li>老師也可以到 <a href="https://myaccount.google.com/connections" rel="noopener">Google 帳戶的「第三方連結」</a> 移除授權；之後平台會停止寫入。</li>
+  </ul>
+
+  <h2>聯絡</h2>
+  <p>本平台由 Cyclone 維護。對資料處理有疑問，請寫信到 Google 登入畫面上顯示的應用程式支援信箱。</p>
+
+  <p class="muted"><a href="/">回到社交心任務</a></p>
+</main>
+</body>
+</html>

@@ -18,6 +18,15 @@ export interface ScaffoldHint {
   imageUrl?: string;
 }
 
+/** 自主練習可自動判定的正解。accept 為選項索引；是非題 0＝適合、1＝不適合。沒有 check 的題目走引導或教師判定。 */
+export interface AnswerCheck {
+  mode: 'auto';
+  accept: number[];
+  why: string;
+  /** 選錯時的說明，鍵為錯誤選項索引；不洩漏正解。 */
+  wrong?: Record<string, string>;
+}
+
 export interface TaskCard {
   id: string;
   deck: DeckKey;
@@ -31,6 +40,9 @@ export interface TaskCard {
   correctCriteria: string;
   completionCriteria: string;
   scaffolds: ScaffoldHint[];
+  check?: AnswerCheck;
+  /** 情境圖：站內路徑（/scenes/…）或 https 網址。 */
+  image?: string;
   note?: string;
 }
 

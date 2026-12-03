@@ -51,6 +51,22 @@ export class Teacher {
     return (await this.ctx.storage.get('account')) || null;
   }
 
+  /** 等 Google 回應期間老師可能已解除連結：只更新還存在的帳號，不把刪掉的資料寫回來。 */
+  async patchAccount(patch) {
+    const current = await this.account();
+    if (!current) return null;
+    const next = { ...current, ...patch };
+    await this.ctx.storage.put('account', next);
+    return next;
+  }
+
+  /** 解開 refresh token；TOKEN_KEY 換過時解不開，視同授權失效，請老師重新登入。 */
+  async refreshToken(account) {
+    try { return await unseal(this.env.TOKEN_KEY, account.refresh); } catch {
+      throw new GoogleError('google_revoked');
+    }
+  }
+
   /** 登入完成：保存授權，第一次登入時在老師的雲端硬碟建立紀錄試算表。 */
   async login({ sub, accessToken, expiresIn, refreshToken }) {
     let account = await this.account();
@@ -73,11 +89,11 @@ export class Teacher {
     const account = await this.account();
     if (!account?.refresh) throw new GoogleError('not_logged_in');
     try {
-      const fresh = await refreshAccess(this.ep, { ...this.client, refreshToken: await unseal(this.env.TOKEN_KEY, account.refresh) }, { fetcher: this.fetcher });
+      const fresh = await refreshAccess(this.ep, { ...this.client, refreshToken: await this.refreshToken(account) }, { fetcher: this.fetcher });
       this.access = { token: fresh.accessToken, exp: Date.now() + fresh.expiresIn * 1000 };
       return this.access.token;
     } catch (error) {
-      if (error?.code === 'google_revoked') await this.ctx.storage.put('account', { ...account, paused: 'google_revoked' });
+      if (error?.code === 'google_revoked') await this.patchAccount({ paused: 'google_revoked' });
       throw error;
     }
   }
@@ -96,7 +112,7 @@ export class Teacher {
     const account = await this.account();
     if (!account) throw new GoogleError('not_logged_in');
     const created = await this.google((token) => createSpreadsheet(this.ep, token, SHEET_TITLE, { fetcher: this.fetcher }));
-    await this.ctx.storage.put('account', { ...account, spreadsheetId: created.spreadsheetId, title: created.title, tabs: null, sheetError: null });
+    if (!(await this.patchAccount({ spreadsheetId: created.spreadsheetId, title: created.title, tabs: null, sheetError: null }))) throw new GoogleError('not_logged_in');
     return this.status();
   }
 
@@ -104,11 +120,11 @@ export class Teacher {
   async info(account) {
     try {
       const info = await this.google((token) => sheetInfo(this.ep, token, account.spreadsheetId, { fetcher: this.fetcher }));
-      const next = { ...account, title: info.title, tabs: info.tabs, sheetError: null };
-      await this.ctx.storage.put('account', next);
+      const next = await this.patchAccount({ title: info.title, tabs: info.tabs, sheetError: null });
+      if (!next) throw new GoogleError('not_logged_in');
       return next;
     } catch (error) {
-      if (['sheet_missing', 'sheet_forbidden'].includes(error?.code)) await this.ctx.storage.put('account', { ...account, sheetError: error.code });
+      if (['sheet_missing', 'sheet_forbidden'].includes(error?.code)) await this.patchAccount({ sheetError: error.code });
       throw error;
     }
   }
@@ -141,7 +157,10 @@ export class Teacher {
     if (!account) return { loggedIn: false };
     try { await this.alarm(); } catch { /* 送不出去也照常登出 */ }
     const left = (await this.ctx.storage.list({ prefix: 'p:' })).size;
-    if (account.refresh) await revokeToken(this.ep, await unseal(this.env.TOKEN_KEY, account.refresh), { fetcher: this.fetcher });
+    // 撤銷失敗（金鑰換過、Google 暫時連不上）也照常刪除平台資料；老師可到 Google 帳戶自行移除授權。
+    if (account.refresh) {
+      try { await revokeToken(this.ep, await this.refreshToken(account), { fetcher: this.fetcher }); } catch { /* 仍刪除下方資料 */ }
+    }
     await this.ctx.storage.deleteAlarm();
     await this.ctx.storage.deleteAll();
     this.access = null;
@@ -149,6 +168,8 @@ export class Teacher {
   }
 
   async add(events) {
+    // 老師已解除連結：不再收這位老師的紀錄，房間改為只保存在房間裡。
+    if (!(await this.account())) return { queued: 0, gone: true };
     const valid = (Array.isArray(events) ? events : []).map(normalizeEvent).filter(Boolean);
     if (valid.length) {
       await this.ctx.storage.put(Object.fromEntries(valid.map((event) => ['p:' + event.eventId, event])));
@@ -196,7 +217,7 @@ export class Teacher {
       if (error?.sent) await this.ctx.storage.put('uncertain', true);
       const code = String(error?.code || error?.message || error).slice(0, 80);
       // 工作表名稱快取可能過期（老師改名或刪除），下次重讀。
-      if (['sheet_bad_request', 'records_tab_missing'].includes(code)) await this.ctx.storage.put('account', { ...(await this.account()), tabs: null });
+      if (['sheet_bad_request', 'records_tab_missing'].includes(code)) await this.patchAccount({ tabs: null });
       await this.ctx.storage.put('lastError', { at: new Date().toISOString(), code });
       // 授權失效：等老師重新登入再送，不再一直重試。
       if (code === 'google_revoked' || code === 'not_logged_in') return;

@@ -7,7 +7,8 @@ export const RESULTS = ['correct', 'incorrect', 'revealed', 'practice_done', 'do
   'observed_independent', 'observed_hinted', 'observed_practice'];
 export const SOURCES = ['auto', 'self_report', 'teacher', 'teacher_observation'];
 
-const text = (value, max) => typeof value === 'string' ? value.slice(0, max) : '';
+// 以字（code point）計算長度，不把表情符號等切成半個。
+const text = (value, max) => typeof value === 'string' ? Array.from(value).slice(0, max).join('') : '';
 const int = (value) => Number.isInteger(value) ? value : '';
 
 /** 只留下允許的欄位，不合格的事件回傳 null。 */

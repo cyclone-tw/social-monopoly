@@ -175,3 +175,35 @@ test('從來沒拿到長期授權時，要求重新顯示同意畫面', async ()
   const { t } = teacher(google);
   assert.deepEqual(await t.login({ sub: 't9', accessToken: 'at', expiresIn: 3600, refreshToken: null }), { needConsent: true });
 });
+
+test('解除連結後：不再收紀錄；等 Google 回應期間被解除也不會把帳號寫回來', async () => {
+  const google = createMockGoogle();
+  const { t, storage } = teacher(google);
+  await signIn(google, t);
+  const stale = await t.account();
+  // 另一個請求正在等 Google 時，老師解除了連結（平台資料已刪）。
+  await storage.deleteAll();
+  await assert.rejects(t.info(stale), { code: 'not_logged_in' });
+  assert.equal(await storage.get('account'), undefined, '不能把刪掉的帳號寫回來');
+  assert.deepEqual(await t.add([event(1)]), { queued: 0, gone: true });
+  assert.equal(storage.map.size, 0, '學生紀錄不能留在已解除的老師底下');
+});
+
+test('TOKEN_KEY 換過：視同授權失效請老師重新登入，也仍能解除連結', async () => {
+  const google = createMockGoogle();
+  const storage = memoryStorage();
+  await signIn(google, new Teacher({ storage }, env, { fetcher: google.fetcher }));
+  const rotated = new Teacher({ storage }, { ...env, TOKEN_KEY: 'r'.repeat(32) }, { fetcher: google.fetcher });
+  await rotated.add([event(1)]);
+  await rotated.alarm();
+  assert.equal((await rotated.status()).error, 'google_revoked');
+  assert.equal((await rotated.queue('ROOM-1')).paused, 'google_revoked');
+  assert.equal((await rotated.logout()).loggedIn, false);
+  assert.equal(storage.map.size, 0);
+});
+
+test('紀錄欄位以字計算長度，不會把表情符號切成半個', async () => {
+  const { normalizeEvent } = await import('./events.mjs');
+  const name = '🐱小樹🌳星星月亮好';
+  assert.equal(normalizeEvent({ ...event(1), student: name }).student, Array.from(name).slice(0, 8).join(''));
+});

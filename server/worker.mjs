@@ -7,6 +7,7 @@ import deckB from '../src/data/deckB.json';
 
 const protocol = 'social-room.v1';
 const lifetime = 24 * 60 * 60 * 1000;
+const expiryGrace = 6 * 60 * 60 * 1000;
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const reply = (body, status = 200) => Response.json(body, {
   status,
@@ -306,11 +307,19 @@ export class Room {
     try {
       const response = await ledger.fetch('https://teacher/add', { method: 'POST', body: JSON.stringify({ events: batch }) });
       if (!response.ok) throw new Error('ledger_' + response.status);
+      const result = await response.json().catch(() => ({}));
       saved.outbox = [];
+      if (result.gone) {
+        // 老師已解除與 Google 的連結：這局改為只保存在房間（24 小時），不再交給老師的佇列。
+        saved.detached = true;
+        saved.sheetStatus = { connected: false, detached: true, error: 'not_logged_in', at: new Date().toISOString() };
+      }
       await this.ctx.storage.put('room', saved);
     } catch {
       console.error('ledger_handoff_failed', batch.length);
-      await this.ctx.storage.setAlarm(Math.min(Date.now() + 30_000, saved.expiresAt ?? Infinity));
+      // 房間到期前 30 秒後重試；已過期（寬限期內）則 5 分鐘後再試，避免鬧鐘立刻重響。
+      const expiresAt = saved.expiresAt ?? Infinity;
+      await this.ctx.storage.setAlarm(Date.now() < expiresAt ? Math.min(Date.now() + 30_000, expiresAt) : Date.now() + 5 * 60_000);
     }
   }
 
@@ -327,14 +336,24 @@ export class Room {
   }
 
   async alarm() {
-    const saved = await this.ctx.storage.get('room');
-    if (saved && Date.now() < (saved.expiresAt ?? 0)) {
-      await this.flushOutbox(saved);
-      if (!saved.outbox?.length) await this.ctx.storage.setAlarm(saved.expiresAt);
-      return;
-    }
-    if (saved?.outbox?.length) await this.flushOutbox(saved);
-    for (const ws of this.sockets()) ws.close(4004, 'room-expired');
-    await this.ctx.storage.deleteAll();
+    // 和指令處理共用同一把鎖：等老師佇列回應時，不讓這裡保存的舊狀態蓋掉同時送來的作答。
+    await this.ctx.blockConcurrencyWhile(async () => {
+      const saved = await this.ctx.storage.get('room');
+      if (saved && Date.now() < (saved.expiresAt ?? 0)) {
+        await this.flushOutbox(saved);
+        if (!saved.outbox?.length) await this.ctx.storage.setAlarm(saved.expiresAt);
+        return;
+      }
+      if (saved?.outbox?.length) {
+        await this.flushOutbox(saved);
+        // 到期時還交不出去：最多再保留 6 小時重試，不讓紀錄跟著房間一起刪掉。
+        if (saved.outbox?.length && Date.now() < (saved.expiresAt ?? 0) + expiryGrace) {
+          this.broadcast(saved);
+          return;
+        }
+      }
+      for (const ws of this.sockets()) ws.close(4004, 'room-expired');
+      await this.ctx.storage.deleteAll();
+    });
   }
 }

@@ -1,10 +1,20 @@
-// 老師自己的 Google 試算表題庫：一個分頁是一個套組，第一列是欄位名稱，之後一列一題。
-// 試算表由老師貼上的 GAS 殼（public/gas/social-monopoly-sheet.gs）讀出，瀏覽器直接向 Google 拿，不經過平台。
+// 老師自己的 Google 試算表題庫：第一列是欄位名稱，之後一列一題；「套組」欄把題目分組（空白就整頁一組）。
+// 兩種讀法都是瀏覽器直接向 Google 拿，不經過平台：
+// - 試算表設成「知道連結的任何人可檢視」，讀第一個分頁的 CSV（主要做法，src/lib/sheetSource.ts）；
+// - 老師自己部署的 GAS 殼（public/gas/social-monopoly-sheet.gs），每個分頁也是一組。
 // 格式與欄位說明見 public/sheet-guide.html；規劃見 docs/plans/2026-12-03-question-bank.md。
 import type { CardType, ScaffoldHint, TaskCard, ThemeId } from './types';
 import { SLOTS } from './themes.config.ts';
 
-export type SheetSet = { name: string; headers: string[]; rows: string[][]; /** 超過列數上限、沒讀進來的列數 */ droppedRows?: number };
+export type SheetSet = {
+  name: string; headers: string[]; rows: string[][];
+  /** 每一列在試算表上的列號；沒有就是第 2 列起依序 */
+  rowNumbers?: number[];
+  /** 超過列數上限、沒讀進來的列數 */
+  droppedRows?: number;
+  /** 沒讀進來的列從試算表第幾列開始；沒有就是這個套組最後一列的下一列 */
+  droppedFromRow?: number;
+};
 export type SheetBook = { title: string; sets: SheetSet[]; /** 超過套組數上限、沒讀進來的分頁數 */ droppedSets?: number };
 export type SheetIssue = { row: number; message: string };
 export type SheetDeck = {
@@ -43,6 +53,7 @@ const COLUMNS: Record<string, string[]> = {
   image: ['情境圖', '圖片', '圖片網址', '情境圖網址'],
   contributor: ['貢獻者', '分享者', '作者'],
   note: ['備註'],
+  set: ['套組', '套組名稱'],
 };
 
 const TYPE_WORDS: [CardType, string[]][] = [
@@ -131,6 +142,31 @@ function answerOf(value: string, type: CardType, count: number): number[] | null
   return picks.every((i) => i >= 0 && i < count) ? [...new Set(picks)] : null;
 }
 
+const findColumn = (headers: string[], key: keyof typeof COLUMNS) => headers.findIndex((h) => COLUMNS[key].some((n) => norm(n) === norm(h)));
+
+/** 有「套組」欄就照它分組（依第一次出現的順序），空白的列歸到分頁本身的名稱；沒有這一欄就整頁一組。 */
+export function splitSets(set: SheetSet): SheetSet[] {
+  const col = findColumn(set.headers, 'set');
+  if (col < 0) return [set];
+  const groups = new Map<string, { rows: string[][]; rowNumbers: number[] }>();
+  set.rows.forEach((row, i) => {
+    if (row.every((cell) => !String(cell).trim())) return;
+    const name = clip(row[col] ?? '', 40) || set.name;
+    const group = groups.get(name) ?? { rows: [], rowNumbers: [] };
+    group.rows.push(row);
+    group.rowNumbers.push(set.rowNumbers?.[i] ?? i + 2);
+    groups.set(name, group);
+  });
+  if (!groups.size) return [set];
+  const out: SheetSet[] = [...groups].map(([name, g]) => ({ name, headers: set.headers, rows: g.rows, rowNumbers: g.rowNumbers }));
+  // 截掉的是整份的後段，不屬於哪一組：掛在最後一組回報一次，列號用整份的截斷點
+  if (set.droppedRows) Object.assign(out[out.length - 1], {
+    droppedRows: set.droppedRows,
+    droppedFromRow: set.droppedFromRow ?? (set.rowNumbers?.at(-1) ?? set.rows.length + 1) + 1,
+  });
+  return out;
+}
+
 /** 一個分頁整理成一個套組。看不懂的列跳過並記下原因，不讓整個套組失敗。 */
 export function parseSheetSet(set: SheetSet, setIndex = 0): SheetDeck {
   const col: Partial<Record<keyof typeof COLUMNS, number>> = {};
@@ -150,7 +186,7 @@ export function parseSheetSet(set: SheetSet, setIndex = 0): SheetDeck {
   } else {
     const usedIds = new Set<string>();
     set.rows.forEach((row, i) => {
-      const n = i + 2; // 試算表上的列號（第一列是欄位名稱）
+      const n = set.rowNumbers?.[i] ?? i + 2; // 試算表上的列號（第一列是欄位名稱）
       const get = (key: keyof typeof COLUMNS) => (col[key] === undefined ? '' : (row[col[key]!] ?? '').trim());
       if (row.every((cell) => !String(cell).trim())) return;
       const scenario = clip(get('scenario'), 200);
@@ -202,7 +238,10 @@ export function parseSheetSet(set: SheetSet, setIndex = 0): SheetDeck {
       });
     });
   }
-  if (set.droppedRows) issues.push({ row: MAX_ROWS + 2, message: `一個套組最多讀 ${MAX_ROWS} 題，第 ${MAX_ROWS + 2} 列以後的 ${set.droppedRows} 列沒有讀進來，請分到另一個分頁。` });
+  if (set.droppedRows) {
+    const next = set.droppedFromRow ?? (set.rowNumbers?.at(-1) ?? set.rows.length + 1) + 1;
+    issues.push({ row: next, message: `題目太多，第 ${next} 列以後的 ${set.droppedRows} 列沒有讀進來，請分到另一份試算表。` });
+  }
   const countsByTheme = Object.fromEntries(THEMES.map((t) => [t, cards.filter((c) => c.themeId === t).length])) as Record<ThemeId, number>;
   const useB = deckB > deckA;
   const themeNames = Object.fromEntries(SLOTS.map((s) => [s.id, { name: useB ? s.b : s.a, short: s.short }])) as SheetDeck['themeNames'];
@@ -213,10 +252,22 @@ export function parseSheetSet(set: SheetSet, setIndex = 0): SheetDeck {
   };
 }
 
-/** 老師貼的網址：只接受 Google Apps Script 網頁應用程式的 /exec 網址。 */
+/** Google 試算表的網址：取出試算表 ID 與分頁編號（gid）。
+ * 沒寫 gid 就是 null：匯出時不帶 gid，Google 給排在最前面的分頁（2026-12-04 實測；gid=0 是最早建的分頁，不一定排第一）。 */
+export function sheetLink(url: string): { id: string; gid: string | null } | null {
+  const m = url.trim().match(/^https:\/\/docs\.google\.com\/spreadsheets\/(?:u\/\d+\/)?d\/([\w-]{20,})(?:[/?#][^\s]*)?$/);
+  if (!m) return null;
+  const gid = url.match(/[#?&]gid=(\d+)/)?.[1] ?? null;
+  return { id: m[1], gid };
+}
+
+/** 老師貼的網址：Google 試算表網址（主要做法），或 Google Apps Script 網頁應用程式的 /exec 網址。 */
 export function sheetUrlProblem(url: string): string | null {
   const text = url.trim();
-  if (!text) return '請貼上部署後拿到的網頁應用程式網址。';
+  if (!text) return '請貼上你的 Google 試算表網址。';
+  if (sheetLink(text)) return null;
+  if (/^https:\/\/docs\.google\.com\/spreadsheets\/d\/e\//.test(text)) return '這是「發布到網路」的網址，請改貼試算表本身的網址（瀏覽器網址列上的那一個）。';
+  if (!/^https:\/\/script\.google\.com\//.test(text)) return '請貼 Google 試算表的網址（https://docs.google.com/spreadsheets/d/……）。';
   if (/\/dev(\?|$)/.test(text)) return '這是測試用的 /dev 網址，請改貼部署後以 /exec 結尾的網址。';
   // 個人帳號是 /macros/s/…；學校或公司帳號（Google Workspace）可能是 /a/macros/<網域>/s/… 或 /a/<網域>/macros/s/…
   if (!/^https:\/\/script\.google\.com\/(?:macros|a\/[^/]+\/macros|a\/macros\/[^/]+)\/s\/[\w-]{20,}\/exec(\?.*)?$/.test(text)) {

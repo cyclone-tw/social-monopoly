@@ -9,7 +9,7 @@ import json
 import pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-HEADERS = ['編號', '主題', '情境', '題型', '選項', '正解', '答對說明', '答錯提醒', '提示1', '提示2', '提示3', '情境圖', '貢獻者', '備註']
+HEADERS = ['套組', '編號', '主題', '情境', '題型', '選項', '正解', '答對說明', '答錯提醒', '提示1', '提示2', '提示3', '情境圖', '貢獻者', '備註']
 TYPE = {'choice': '選擇題', 'truefalse': '是非題', 'open': '問答題', 'perform': '演練題'}
 LETTERS = 'ABCDEFGHIJ'
 
@@ -24,7 +24,7 @@ def row(card):
     wrong = next(iter((check.get('wrong') or {}).values()), '')
     hints = {s['level']: s['text'] for s in card.get('scaffolds', [])}
     return {
-        '編號': card['id'], '主題': card['themeId'][1], '情境': card['scenario'], '題型': TYPE[card['type']],
+        '套組': 'A 卷示範', '編號': card['id'], '主題': card['themeId'][1], '情境': card['scenario'], '題型': TYPE[card['type']],
         '選項': '\n'.join(card.get('options') or []), '正解': answer, '答對說明': check.get('why', ''), '答錯提醒': wrong,
         '提示1': hints.get(1, ''), '提示2': hints.get(2, ''), '提示3': hints.get(3, ''), '情境圖': '', '貢獻者': '', '備註': card.get('note', ''),
     }

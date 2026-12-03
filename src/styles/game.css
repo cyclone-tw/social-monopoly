@@ -414,6 +414,9 @@
       .sec > .eyebrow {
         margin-bottom: var(--sp-2);
       }
+      .sec > .eyebrow.sub {
+        margin-top: var(--sp-3);
+      }
       .opts {
         display: flex;
         flex-wrap: wrap;

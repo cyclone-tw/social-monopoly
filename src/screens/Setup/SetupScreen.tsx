@@ -3,9 +3,8 @@ import type { ReactNode } from 'react';
 import { Icon } from '../../components/common/Icon';
 import { DEFAULT_PETS, PET_GROUPS, PET_NAME, petGroupOf, petIcon } from '../../domain/pets';
 import { SLOTS, SLOT_ICON } from '../../domain/themes.config';
-import { listAllDecks, getDeckCards, getDeckTitle, getThemeNamesForDeck } from '../../domain/deckRegistry';
-import { isBuiltinDeck } from '../../data/builtinDecks';
-import { loadSettings } from '../../repositories/settingsRepo';
+import { listAllDecks, getDeckCards, getDeckTitle } from '../../domain/deckRegistry';
+import type { BuiltinDeck } from '../../domain/deckRegistry';
 import { loadLocalGame, saveLocalGame, startLocalGame } from '../Online/localRoom';
 import type { LocalGame } from '../Online/localRoom';
 import { errorMessage } from '../Online/roomClient';
@@ -39,17 +38,21 @@ interface PlayerCfg {
 }
 
 
+// 一局的回合數上限（全部主題都集到印章會提早結束）
+const TURN_CHOICES = [8, 12, 16] as const;
+
 const MODES: { id: Mode; label: string; hint: string }[] = [
   { id: 'teacher', label: '教師帶領', hint: '有正解的題目立即回饋；分享、演練題由老師在這台判定。' },
   { id: 'self', label: '自主練習', hint: '有正解的題目立即回饋；分享、演練題由學生自評完成。' },
 ];
 
-export function SetupScreen({ onStart, onTeacher, onlineEnabled }: { onStart: (game: LocalGame) => void; onTeacher: () => void; onlineEnabled?: boolean }) {
+export function SetupScreen({ onStart, onlineEnabled }: { onStart: (game: LocalGame) => void; onlineEnabled?: boolean }) {
   const decks = useMemo(() => listAllDecks(), []);
   const [saved, setSaved] = useState(loadLocalGame);
-  const [deckKey, setDeckKey] = useState(decks[0]?.key ?? 'A');
+  const [deckKey, setDeckKey] = useState<BuiltinDeck>('A');
   const [mode, setMode] = useState<Mode>('teacher');
   const [count, setCount] = useState<1 | 2 | 3 | 4>(2);
+  const [turns, setTurns] = useState<(typeof TURN_CHOICES)[number]>(16);
   const [players, setPlayers] = useState<PlayerCfg[]>(
     DEFAULT_PETS.map((a) => ({ name: '', avatarId: a })),
   );
@@ -85,22 +88,20 @@ export function SetupScreen({ onStart, onTeacher, onlineEnabled }: { onStart: (g
       setWarn('有玩家名字重複了，請改成不一樣的名字再開始。');
       return;
     }
-    const settings = loadSettings();
     try {
       onStart(startLocalGame({
         players: ps, deckKey, deckTitle: getDeckTitle(deckKey), mode, cards: getDeckCards(deckKey),
-        themeNames: isBuiltinDeck(deckKey) ? undefined : getThemeNamesForDeck(deckKey),
-        turns: settings.endCondition.turnLimit ?? 16,
+        turns,
       }));
       setWarn('');
     } catch (e) {
       const code = (e as { code?: string }).code ?? '';
-      setWarn(code === 'incomplete_deck' ? '這份題庫有主題還沒有題目，請到教師後台補題，或換一份題庫。' : errorMessage(code));
+      setWarn(code === 'incomplete_deck' ? '這份題庫有主題還沒有題目，請換一份題庫。' : errorMessage(code));
     }
   };
 
   const abandon = () => {
-    if (!window.confirm('放棄這局後無法接續，已作答的紀錄不會存進學習記錄。確定要放棄嗎？')) return;
+    if (!window.confirm('放棄這局後無法接續，這局的作答紀錄也會一起清掉（需要的話請先接著玩，從選單下載 CSV）。確定要放棄嗎？')) return;
     saveLocalGame(null);
     setSaved(null);
   };
@@ -156,7 +157,6 @@ export function SetupScreen({ onStart, onTeacher, onlineEnabled }: { onStart: (g
                   {!d.playable && (
                     <span className="s">⚠ 部分主題題數不足 5 張</span>
                   )}
-                  {d.playable && d.editable && <span className="s">自訂卷 · {d.cardCount} 張</span>}
                 </span>
               </button>
             ))}
@@ -186,6 +186,15 @@ export function SetupScreen({ onStart, onTeacher, onlineEnabled }: { onStart: (g
               <button key={m.id} className="opt" aria-pressed={mode === m.id} onClick={() => setMode(m.id)}>
                 <span className="tick"><Icon name="check" size={16} /></span>
                 <span>{m.label}<span className="s">{m.hint}</span></span>
+              </button>
+            ))}
+          </div>
+          <h3 className="eyebrow sub">玩幾回合</h3>
+          <div className="opts" role="group" aria-label="回合數">
+            {TURN_CHOICES.map((n) => (
+              <button key={n} className="opt" aria-pressed={turns === n} onClick={() => setTurns(n)}>
+                <span className="tick"><Icon name="check" size={16} /></span>
+                <span>{n} 回合{n === 16 && <span className="s">預設</span>}</span>
               </button>
             ))}
           </div>
@@ -263,10 +272,6 @@ export function SetupScreen({ onStart, onTeacher, onlineEnabled }: { onStart: (g
           <Icon name="play" size={28} />開始遊戲
         </button>
       </div>
-
-      <button className="tc-entry-corner" aria-label="教師後台（Ctrl+Shift+T）" onClick={onTeacher}>
-        <Icon name="gear" size={20} />
-      </button>
     </main>
   );
 }

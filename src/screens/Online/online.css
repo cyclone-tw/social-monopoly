@@ -312,7 +312,7 @@
 }
 /* 浮在棋盤上的錯誤訊息、跨裝置的連線狀態與離開按鈕 */
 .online-page:has(.online-immersive) > .online-alert {
-  position:fixed; z-index:30; top:max(12px, env(safe-area-inset-top)); left:50%; transform:translateX(-50%); max-width:min(560px, calc(100% - 24px));
+  position:fixed; z-index:50; top:max(12px, env(safe-area-inset-top)); left:50%; transform:translateX(-50%); max-width:min(560px, calc(100% - 24px));
 }
 .online-page:has(.online-immersive) .online-room-bar {
   position:fixed; z-index:3; top:max(12px, env(safe-area-inset-top)); right:max(12px, env(safe-area-inset-right));

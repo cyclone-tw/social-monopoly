@@ -184,7 +184,7 @@ function GameView({ seat, snapshot, game, enabled, send, local }: Omit<Props, 't
       </div>
       <Suspense fallback={<p>正在載入棋盤……</p>}>
         <Board3D layout={game.layout} positions={positions} active={game.currentPlayer} die={die}
-          spin={animation?.spin ?? null} fx={fx} reduced={reduced} originRef={tileOrigin} />
+          spin={animation?.spin ?? null} fx={fx} reduced={reduced} originRef={tileOrigin} zoomable={student} />
       </Suspense>
       <div className="online-hud online-hud-bottom">
         {student && <ul className="online-score-strip" aria-label="玩家分數與印章">

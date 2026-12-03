@@ -1,4 +1,5 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { Component, lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import type { ReactNode } from 'react';
 import { Icon } from '../../components/common/Icon';
 import { Avatar, AVATAR_IDS, AVATAR_NAME } from '../../components/common/Avatar';
 import { SLOTS, SLOT_ICON } from '../../domain/themes.config';
@@ -13,7 +14,24 @@ import type { Mode } from '../Online/roomClient';
 const Board3D = lazy(() => import('../Online/Board3D'));
 // 首頁展示用的棋盤：四個角是挑戰格，其餘五個主題輪流排。
 const SHOWCASE_LAYOUT = Array.from({ length: 28 }, (_, i) => i % 7 === 0 ? null : (['S1', 'S2', 'S3', 'S4', 'S5'] as const)[(i * 3) % 5]);
-const reducedMotion = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** 首頁的 3D 場景只是裝飾：載不到（例如剛部署完、瀏覽器還拿著舊首頁）就不顯示，設定照常可用。 */
+class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  render() { return this.state.failed ? null : this.props.children; }
+}
+
+function useReducedMotion() {
+  const [reduced, setReduced] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
+  useEffect(() => {
+    const media = matchMedia('(prefers-reduced-motion: reduce)');
+    const onChange = (event: MediaQueryListEvent) => setReduced(event.matches);
+    media.addEventListener('change', onChange);
+    return () => media.removeEventListener('change', onChange);
+  }, []);
+  return reduced;
+}
 
 interface PlayerCfg {
   name: string;
@@ -37,6 +55,7 @@ export function SetupScreen({ onStart, onTeacher, onlineEnabled }: { onStart: (g
     DEFAULT_AVATARS.map((a) => ({ name: '', avatarId: a })),
   );
   const [warn, setWarn] = useState('');
+  const reducedMotion = useReducedMotion();
 
   // 首頁是白天的 3D 場景：顯示時用淺色主題，離開時還原。
   useEffect(() => {
@@ -89,10 +108,12 @@ export function SetupScreen({ onStart, onTeacher, onlineEnabled }: { onStart: (g
     <main id="setup" className="home">
       <section className="home-hero" aria-labelledby="home-title">
         <div className="home-scene" aria-hidden="true">
-          <Suspense fallback={null}>
-            <Board3D layout={SHOWCASE_LAYOUT} positions={[0, 5, 11, 19]} active={0} die={5} spin={null} fx={null}
-              reduced={reducedMotion} showcase />
-          </Suspense>
+          <SceneBoundary>
+            <Suspense fallback={null}>
+              <Board3D layout={SHOWCASE_LAYOUT} positions={[0, 5, 11, 19]} active={0} die={5} spin={null} fx={null}
+                reduced={reducedMotion} showcase />
+            </Suspense>
+          </SceneBoundary>
         </div>
         <div className="home-copy">
           <p className="home-kicker">社交技巧桌遊</p>

@@ -22,12 +22,18 @@ export async function fetchSheetBook(url: string): Promise<SheetBook> {
   const problem = sheetUrlProblem(url);
   if (problem) throw new SheetError(problem);
   let response: Response;
+  // 自己計時，不用 AbortSignal.timeout：Safari 16 以前沒有它（本站支援到 Safari 14）
+  const controller = new AbortController();
+  let timedOut = false;
+  const timer = setTimeout(() => { timedOut = true; controller.abort(); }, 20_000);
   try {
     // 不帶 Google 的登入資料：題庫要能讓任何人讀，跟學生的裝置有沒有登入無關。
-    response = await fetch(url.trim(), { credentials: 'omit', cache: 'no-store', signal: AbortSignal.timeout(20_000) });
-  } catch (e) {
-    if ((e as Error).name === 'TimeoutError') throw new SheetError('Google 太久沒回應，請稍後再試一次。');
+    response = await fetch(url.trim(), { credentials: 'omit', cache: 'no-store', signal: controller.signal });
+  } catch {
+    if (timedOut) throw new SheetError('Google 太久沒回應，請稍後再試一次。');
     throw new SheetError('讀不到這個試算表。請確認部署時「誰可以存取」選的是「所有人」，而且網路是通的。');
+  } finally {
+    clearTimeout(timer);
   }
   if (!response.ok) throw new SheetError(`Google 回應錯誤（${response.status}），請稍後再試，或重新部署一次。`);
   let raw: unknown;

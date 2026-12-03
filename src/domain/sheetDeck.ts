@@ -4,8 +4,8 @@
 import type { CardType, ScaffoldHint, TaskCard, ThemeId } from './types';
 import { SLOTS } from './themes.config.ts';
 
-export type SheetSet = { name: string; headers: string[]; rows: string[][] };
-export type SheetBook = { title: string; sets: SheetSet[] };
+export type SheetSet = { name: string; headers: string[]; rows: string[][]; /** 超過列數上限、沒讀進來的列數 */ droppedRows?: number };
+export type SheetBook = { title: string; sets: SheetSet[]; /** 超過套組數上限、沒讀進來的分頁數 */ droppedSets?: number };
 export type SheetIssue = { row: number; message: string };
 export type SheetDeck = {
   name: string;
@@ -76,14 +76,16 @@ export function readSheetBook(raw: unknown): SheetBook | null {
   if (!raw || typeof raw !== 'object') return null;
   const data = raw as { app?: unknown; title?: unknown; sets?: unknown };
   if (data.app !== SHEET_APP || !Array.isArray(data.sets)) return null;
+  const droppedSets = Math.max(0, data.sets.length - MAX_SETS);
   const sets = data.sets.slice(0, MAX_SETS).flatMap((set): SheetSet[] => {
     if (!set || typeof set !== 'object') return [];
     const { name, headers, rows } = set as { name?: unknown; headers?: unknown; rows?: unknown };
     if (typeof name !== 'string' || !Array.isArray(headers) || !Array.isArray(rows)) return [];
     const cells = (row: unknown) => Array.isArray(row) ? row.map((cell) => typeof cell === 'string' ? cell : cell == null ? '' : String(cell)) : [];
-    return [{ name: clip(name, 40) || '未命名套組', headers: cells(headers), rows: rows.slice(0, MAX_ROWS).map(cells) }];
+    const droppedRows = Math.max(0, rows.length - MAX_ROWS);
+    return [{ name: clip(name, 40) || '未命名套組', headers: cells(headers), rows: rows.slice(0, MAX_ROWS).map(cells), ...(droppedRows ? { droppedRows } : {}) }];
   });
-  return { title: typeof data.title === 'string' ? clip(data.title, 60) : '', sets };
+  return { title: typeof data.title === 'string' ? clip(data.title, 60) : '', sets, ...(droppedSets ? { droppedSets } : {}) };
 }
 
 /** Google 雲端硬碟的分享連結改成能直接顯示在網頁上的圖片網址（實測 lh3 可以、uc?export=view 不行）。 */
@@ -163,9 +165,10 @@ export function parseSheetSet(set: SheetSet, setIndex = 0): SheetDeck {
       const accept = type === 'choice' || type === 'truefalse' ? answerOf(get('answer'), type, count) : [];
       if (accept === null) issues.push({ row: n, message: `「正解」寫的是「${clip(get('answer'), 12)}」，看不懂，這題改由老師判定。` });
       if (theme.deckB) deckB += 1; else deckA += 1;
+      // 編號空白或重複時用列號；列號版本加上「#」，不會和老師自己寫的編號撞在一起
       const rawId = get('id').replace(/[^\w-]/g, '').slice(0, 16);
-      let id = rawId ? `G${setIndex}-${rawId}` : `G${setIndex}-R${n}`;
-      if (usedIds.has(id)) id = `G${setIndex}-R${n}`;
+      let id = rawId ? `G${setIndex}-${rawId}` : `G${setIndex}#${n}`;
+      if (usedIds.has(id)) id = `G${setIndex}#${n}`;
       usedIds.add(id);
       const hints = DEFAULT_HINTS[type];
       const scaffolds: ScaffoldHint[] = [1, 2, 3].map((level) => {
@@ -197,6 +200,7 @@ export function parseSheetSet(set: SheetSet, setIndex = 0): SheetDeck {
       });
     });
   }
+  if (set.droppedRows) issues.push({ row: MAX_ROWS + 2, message: `一個套組最多讀 ${MAX_ROWS} 題，第 ${MAX_ROWS + 2} 列以後的 ${set.droppedRows} 列沒有讀進來，請分到另一個分頁。` });
   const countsByTheme = Object.fromEntries(THEMES.map((t) => [t, cards.filter((c) => c.themeId === t).length])) as Record<ThemeId, number>;
   const useB = deckB > deckA;
   const themeNames = Object.fromEntries(SLOTS.map((s) => [s.id, { name: useB ? s.b : s.a, short: s.short }])) as SheetDeck['themeNames'];

@@ -87,6 +87,19 @@ test('整理好的套組可以直接在同一台開局、抽題、作答', () =>
   assert.ok(deck.cards.some((c) => c.id === game.game.openCard.card.id));
 });
 
+test('超過上限的分頁與列會說清楚沒讀進來；老師寫的編號不會和列號撞在一起', () => {
+  const many = readSheetBook({ app: 'social-monopoly-sheet', sets: Array.from({ length: 32 }, (_, i) => ({ name: 'S' + i, headers, rows: [] })) });
+  assert.equal(many.sets.length, 30);
+  assert.equal(many.droppedSets, 2);
+  const long = readSheetBook({ app: 'social-monopoly-sheet', sets: [{ name: '長', headers, rows: Array.from({ length: 305 }, () => row({ 主題: '1', 情境: '題目' })) }] });
+  assert.equal(long.sets[0].droppedRows, 5);
+  const deck = parseSheetSet(long.sets[0]);
+  assert.equal(deck.cards.length, 300);
+  assert.match(deck.issues.at(-1).message, /5 列沒有讀進來/);
+  const ids = parseSheetSet({ name: '編號', headers, rows: [row({ 編號: 'R3', 主題: '1', 情境: '一' }), row({ 主題: '1', 情境: '二' }), row({ 編號: 'R3', 主題: '1', 情境: '三' })] });
+  assert.equal(new Set(ids.cards.map((c) => c.id)).size, 3);
+});
+
 test('GAS 傳回的內容要先過格式檢查', () => {
   assert.equal(readSheetBook({ sets: [] }), null, '少了 app 標記');
   assert.equal(readSheetBook('<html>'), null);

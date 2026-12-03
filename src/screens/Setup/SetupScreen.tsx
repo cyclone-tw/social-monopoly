@@ -56,7 +56,7 @@ export function SetupScreen({ onStart, onlineEnabled }: { onStart: (game: LocalG
   // 題目從哪裡來：內建示範卷，或老師自己的試算表（GAS）。貼過網址就預設用試算表。
   const [source, setSource] = useState<'demo' | 'sheet'>(() => savedSheetUrl() ? 'sheet' : 'demo');
   const [sheetUrl, setSheetUrl] = useState(savedSheetUrl);
-  const [sheet, setSheet] = useState<{ title: string; decks: SheetDeck[] } | null>(null);
+  const [sheet, setSheet] = useState<{ title: string; decks: SheetDeck[]; droppedSets: number } | null>(null);
   const [sheetState, setSheetState] = useState<{ loading: boolean; error: string }>({ loading: false, error: '' });
   const [setIndex, setSetIndex] = useState(0);
   const [mode, setMode] = useState<Mode>('teacher');
@@ -88,7 +88,7 @@ export function SetupScreen({ onStart, onlineEnabled }: { onStart: (game: LocalG
     try {
       const book = await fetchSheetBook(url);
       const decks = book.sets.map((set, i) => parseSheetSet(set, i));
-      setSheet({ title: book.title, decks });
+      setSheet({ title: book.title, decks, droppedSets: book.droppedSets ?? 0 });
       setSetIndex(Math.max(0, decks.findIndex((d) => d.playable)));
       saveSheetUrl(url.trim());
       setSheetState({ loading: false, error: '' });
@@ -198,7 +198,7 @@ export function SetupScreen({ onStart, onlineEnabled }: { onStart: (game: LocalG
               <p className="sheet-help">還沒有自己的題庫？看 <a href={import.meta.env.BASE_URL + 'sheet-guide.html'} target="_blank" rel="noopener">怎麼用 Google 試算表做題庫</a>。網址只記在這台裝置。</p>
             </form>
             <p role="status" className={sheetState.error ? 'sheet-error' : 'sheet-status'}>
-              {sheetState.error || (sheet ? `已讀到「${sheet.title || '我的題庫'}」，共 ${sheet.decks.length} 個套組。` : '')}
+              {sheetState.error || (sheet ? `已讀到「${sheet.title || '我的題庫'}」，共 ${sheet.decks.length} 個套組。${sheet.droppedSets ? `最多讀 30 個分頁，後面 ${sheet.droppedSets} 個沒有讀進來。` : ''}` : '')}
             </p>
             {sheet && <div className="opts" role="group" aria-label="套組">
               {sheet.decks.map((d, i) => (

@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { Component, lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import type { ReactNode } from 'react';
 import { Icon } from '../../components/common/Icon';
 import { Avatar, AVATAR_IDS, AVATAR_NAME } from '../../components/common/Avatar';
 import { SLOTS, SLOT_ICON } from '../../domain/themes.config';
@@ -9,6 +10,28 @@ import { loadLocalGame, saveLocalGame, startLocalGame } from '../Online/localRoo
 import type { LocalGame } from '../Online/localRoom';
 import { errorMessage } from '../Online/roomClient';
 import type { Mode } from '../Online/roomClient';
+
+const Board3D = lazy(() => import('../Online/Board3D'));
+// 首頁展示用的棋盤：四個角是挑戰格，其餘五個主題輪流排。
+const SHOWCASE_LAYOUT = Array.from({ length: 28 }, (_, i) => i % 7 === 0 ? null : (['S1', 'S2', 'S3', 'S4', 'S5'] as const)[(i * 3) % 5]);
+
+/** 首頁的 3D 場景只是裝飾：載不到（例如剛部署完、瀏覽器還拿著舊首頁）就不顯示，設定照常可用。 */
+class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  render() { return this.state.failed ? null : this.props.children; }
+}
+
+function useReducedMotion() {
+  const [reduced, setReduced] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
+  useEffect(() => {
+    const media = matchMedia('(prefers-reduced-motion: reduce)');
+    const onChange = (event: MediaQueryListEvent) => setReduced(event.matches);
+    media.addEventListener('change', onChange);
+    return () => media.removeEventListener('change', onChange);
+  }, []);
+  return reduced;
+}
 
 interface PlayerCfg {
   name: string;
@@ -32,6 +55,15 @@ export function SetupScreen({ onStart, onTeacher, onlineEnabled }: { onStart: (g
     DEFAULT_AVATARS.map((a) => ({ name: '', avatarId: a })),
   );
   const [warn, setWarn] = useState('');
+  const reducedMotion = useReducedMotion();
+
+  // 首頁是白天的 3D 場景：顯示時用淺色主題，離開時還原。
+  useEffect(() => {
+    const root = document.documentElement;
+    const previous = root.getAttribute('data-theme');
+    root.setAttribute('data-theme', 'light');
+    return () => { if (previous) root.setAttribute('data-theme', previous); else root.removeAttribute('data-theme'); };
+  }, []);
 
   const activePlayers = players.slice(0, count);
   const taken = activePlayers.map((p) => p.avatarId);
@@ -66,43 +98,47 @@ export function SetupScreen({ onStart, onTeacher, onlineEnabled }: { onStart: (g
     }
   };
 
+  const abandon = () => {
+    if (!window.confirm('放棄這局後無法接續，已作答的紀錄不會存進學習記錄。確定要放棄嗎？')) return;
+    saveLocalGame(null);
+    setSaved(null);
+  };
+
   return (
-    <main id="setup">
-      <header className="hero">
-        <div className="badge"><Icon name="dice" size={48} /></div>
-        <h1>社交心任務</h1>
-        <p>擲骰子、走格子、抽題卡——在遊戲裡練習社交技巧</p>
-      </header>
+    <main id="setup" className="home">
+      <section className="home-hero" aria-labelledby="home-title">
+        <div className="home-scene" aria-hidden="true">
+          <SceneBoundary>
+            <Suspense fallback={null}>
+              <Board3D layout={SHOWCASE_LAYOUT} positions={[0, 5, 11, 19]} active={0} die={5} spin={null} fx={null}
+                reduced={reducedMotion} showcase />
+            </Suspense>
+          </SceneBoundary>
+        </div>
+        <div className="home-copy">
+          <p className="home-kicker">社交技巧桌遊</p>
+          <h1 id="home-title">社交心任務</h1>
+          <p className="home-lead">擲骰子、走格子、抽題卡，在遊戲裡練習和人相處的方法。</p>
+          <div className="home-ctas">
+            {saved && <div className="home-resume">
+              <button type="button" className="home-cta primary" onClick={() => onStart(saved)}>
+                <Icon name="play" size={24} />
+                <span>繼續上一局<small>第 {saved.game.turn} 回合 · {saved.players.map((p) => p.name).join('、')}</small></span>
+              </button>
+              <button type="button" className="home-link" onClick={abandon}>放棄這局</button>
+            </div>}
+            <a className={'home-cta' + (saved ? '' : ' primary')} href="#local-setup">
+              <Icon name="users" size={24} /><span>同一台輪流玩<small>1～4 人，輪流用這台作答</small></span>
+            </a>
+            {onlineEnabled && <a className="home-cta" href="?online=1">
+              <Icon name="chats" size={24} /><span>每人一台，一起玩<small>老師開房，學生用自己的平板加入</small></span>
+            </a>}
+          </div>
+        </div>
+      </section>
 
-      <div className="setgrid">
-        {onlineEnabled && <section className="clay sec">
-          <h2>每人一台，一起玩</h2>
-          <a className="btn accent" href="?online=1">進入跨裝置房間</a>
-        </section>}
-        {saved && (
-          <section className="clay sec resume">
-            <div style={{ flex: 1, minWidth: 220 }}>
-              <b style={{ fontSize: 19 }}>有一局還沒玩完</b>
-              <div className="who">
-                {saved.players.map((p) => (
-                  <Avatar key={p.name} id={p.avatarId} size={30} />
-                ))}
-                <span style={{ fontSize: 15, color: 'var(--primary-ink)' }}>
-                  第 {saved.game.turn} 回合 · {saved.players.map((p) => p.name).join('、')}
-                </span>
-              </div>
-            </div>
-            <button className="btn" onClick={() => onStart(saved)}>
-              <Icon name="play" size={24} />繼續上一局
-            </button>
-            <button className="tiny" onClick={() => {
-              if (!window.confirm('放棄這局後無法接續，已作答的紀錄不會存進學習記錄。確定要放棄嗎？')) return;
-              saveLocalGame(null);
-              setSaved(null);
-            }}>放棄這局</button>
-          </section>
-        )}
-
+      <div className="setgrid home-setup" id="local-setup">
+        <h2 className="home-setup-title">同一台輪流玩</h2>
         <section className="clay sec">
           <h2 className="eyebrow"><Icon name="info" size={18} />第 1 步　選題庫卷別</h2>
           <div className="opts" role="group" aria-label="題庫卷別">
@@ -213,15 +249,6 @@ export function SetupScreen({ onStart, onTeacher, onlineEnabled }: { onStart: (g
       <div className="startrow">
         <button className="btn lg accent" onClick={start}>
           <Icon name="play" size={28} />開始遊戲
-        </button>
-      </div>
-      <div className="startrow" style={{ marginTop: 16 }}>
-        <button className="tiny" onClick={() => {
-          const r = document.documentElement;
-          const now = r.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-          r.setAttribute('data-theme', now === 'dark' ? 'light' : 'dark');
-        }}>
-          <Icon name="sun" size={20} /><span>切換深淺色</span>
         </button>
       </div>
 

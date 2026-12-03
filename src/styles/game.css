@@ -1926,3 +1926,58 @@
         color: var(--gold-ink);
         font-size: 30px;
       }
+
+/* ══════════ 首頁：3D 場景首屏＋同一台輪流玩設定 ══════════
+   和遊戲畫面同一套淺色場景配色；首頁不跟深色模式（3D 場景是白天）。 */
+body:has(#setup.home) { background: linear-gradient(#cfe8f3, #eef6ea 60%, #f4f8ef); background-attachment: fixed; }
+body:has(#setup.home)::before { display: none; }
+#setup.home {
+  --bg: #eef6ea; --surface: #fbfdf9; --surface-2: #f1f7f2; --sunk: #e3efe6;
+  --ink: #173f38; --ink-2: #2f5a50; --muted: #4c6b62; --line: #bcd7cb; --line-2: #d8e9df;
+  --primary: #176454; --on-primary: #fff; --primary-soft: #dff1e8; --primary-ink: #0f4a3e;
+  --accent: #c84d1b; --on-accent: #fff;
+  max-width: none; padding: 0; color: var(--ink);
+}
+.home-hero { position: relative; min-height: max(560px, 100svh); display: grid; align-items: center; overflow: hidden; }
+.home-scene { position: absolute; inset: 0; }
+.home-scene .online-map, .home-scene .online-canvas { height: 100%; border: 0; border-radius: 0; background: transparent; }
+.home-scene .online-canvas canvas { display: block; }
+/* 首屏的字放在左側的霧面卡片上，3D 棋盤在右後方 */
+.home-hero::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(90deg, #eef6eacc 0%, #eef6ea66 38%, transparent 62%);
+}
+.home-copy {
+  position: relative; z-index: 1; width: min(520px, calc(100% - 32px)); margin-left: clamp(16px, 6vw, 88px);
+  padding: clamp(20px, 3vw, 32px); border-radius: 28px; background: #fbfdf9d9; backdrop-filter: blur(8px);
+  box-shadow: 0 20px 60px #0d26201f; display: grid; gap: 12px;
+}
+.home-kicker { margin: 0; font-weight: 700; color: var(--primary); letter-spacing: .08em; }
+.home-copy h1 { margin: 0; font-family: var(--display); font-size: clamp(44px, 7vw, 76px); line-height: 1.05; letter-spacing: -.01em; }
+.home-lead { margin: 0 0 8px; font-size: clamp(17px, 2vw, 20px); color: var(--ink-2); text-wrap: pretty; }
+.home-ctas { display: grid; gap: 12px; }
+.home-cta {
+  display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 12px 20px; border-radius: 18px;
+  border: 2px solid var(--line); background: var(--surface); color: var(--ink); text-decoration: none; text-align: left;
+  font: inherit; font-size: 19px; font-weight: 700; cursor: pointer;
+  transition: transform .18s cubic-bezier(.34, 1.4, .64, 1), box-shadow .18s, background .18s;
+}
+.home-cta small { display: block; font-size: 14px; font-weight: 400; color: var(--muted); }
+.home-cta:hover { transform: translateY(-2px); box-shadow: 0 10px 24px #0d262022; }
+.home-cta.primary { background: var(--primary); border-color: var(--primary-ink); color: var(--on-primary); }
+.home-cta.primary small { color: #dff1e8; }
+.home-cta:focus-visible, .home-link:focus-visible { outline: 3px solid #2257ab; outline-offset: 3px; }
+.home-resume { display: grid; gap: 4px; }
+.home-link { justify-self: start; border: 0; background: none; color: var(--muted); font: inherit; font-size: 15px; text-decoration: underline; cursor: pointer; padding: 6px 4px; min-height: 44px; }
+.home-setup { max-width: 1000px; margin: 0 auto; padding: var(--sp-4) var(--sp-2) 0; scroll-margin-top: 16px; }
+.home-setup-title { margin: 0 0 4px; font-family: var(--display); font-size: clamp(28px, 4vw, 38px); }
+#setup.home > .warn, #setup.home > .startrow { max-width: 1000px; margin-left: auto; margin-right: auto; }
+#setup.home > .startrow { padding-bottom: var(--sp-5); }
+#setup.home .clay { border-width: 2px; box-shadow: 0 8px 24px #0d262012; }
+@media (max-width: 760px) {
+  .home-hero { align-items: end; padding-bottom: 20px; }
+  .home-hero::after { background: linear-gradient(180deg, transparent 30%, #eef6eacc 70%); }
+  .home-copy { margin: 0 auto; }
+  .home-scene { bottom: 35%; }
+}
+@media (prefers-reduced-motion: reduce) { .home-cta { transition: none; } .home-cta:hover { transform: none; } }

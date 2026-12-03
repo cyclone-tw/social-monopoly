@@ -24,7 +24,14 @@ type Frame = {
 };
 /** 目前玩家所在格在畫面上的位置，供題目卡從格子放大出來。 */
 export type TileOrigin = { current: { x: number; y: number } | null };
-type Props = Frame & { layout: (ThemeId | null)[]; originRef?: TileOrigin };
+type Props = Frame & {
+  layout: (ThemeId | null)[];
+  originRef?: TileOrigin;
+  /** 滑鼠滾輪縮放：只在棋盤鋪滿畫面時開，其他版面讓滾輪照常捲動頁面。 */
+  zoomable?: boolean;
+  /** 首頁展示：鏡頭自動慢慢環繞，不顯示操作按鈕、不接受拖曳與縮放。 */
+  showcase?: boolean;
+};
 
 function labelTexture(lines: string[], { bg = 'rgba(0,0,0,0)', fg = '#1d3b33', size = 64 } = {}) {
   const canvas = document.createElement('canvas');
@@ -51,7 +58,7 @@ const MIN_ZOOM = 0.5;
 const MAX_ZOOM = 1.6;
 const clampZoom = (z: number) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z));
 
-export default function Board3D({ layout, positions, active, die, spin, fx, reduced, originRef }: Props) {
+export default function Board3D({ layout, positions, active, die, spin, fx, reduced, originRef, zoomable = false, showcase = false }: Props) {
   const origin = useRef(originRef);
   origin.current = originRef;
   const container = useRef<HTMLDivElement>(null);
@@ -63,6 +70,8 @@ export default function Board3D({ layout, positions, active, die, spin, fx, redu
   // 使用者自己拉近（<1）或拉遠（>1）；滾輪、雙指捏合與按鈕都改這個值。
   const [userZoom, setUserZoom] = useState(1);
   const userZoomRef = useRef(userZoom);
+  const options = useRef({ zoomable, showcase });
+  options.current = { zoomable, showcase };
   const layoutKey = layout.map((theme) => theme || '-').join(',');
 
   useEffect(() => {
@@ -475,8 +484,8 @@ export default function Board3D({ layout, positions, active, die, spin, fx, redu
       if (followMoving) lookTarget.set(activePawn.position.x * 0.45, 0, activePawn.position.z * 0.45);
       look.lerp(lookTarget, 0.06);
       zoom = THREE.MathUtils.lerp(zoom, followMoving ? 0.84 : 1, 0.05);
-      const sway = motion ? Math.sin(t * 0.18) * 0.1 : 0;
-      const distance = Math.max(12.5, 12.5 / aspect) * zoom * userZoomRef.current;
+      const sway = motion ? Math.sin(t * 0.18) * 0.1 + (options.current.showcase ? t * 0.06 : 0) : 0;
+      const distance = Math.max(12.5, 12.5 / aspect) * zoom * userZoomRef.current * (options.current.showcase ? 1.12 : 1);
       const a = angleRef.current + sway;
       camera.position.set(look.x + Math.sin(a) * distance, distance * 0.85, look.z + Math.cos(a) * distance);
       if (shake > 0.001) {
@@ -509,6 +518,9 @@ export default function Board3D({ layout, positions, active, die, spin, fx, redu
       aspect = width / height;
       renderer.setSize(width, height);
       camera.aspect = aspect;
+      // 首頁寬螢幕：左邊有文字卡片，把棋盤畫在畫面右側。
+      if (options.current.showcase && aspect > 1.2) camera.setViewOffset(width, height, -width * 0.2, 0, width, height);
+      else camera.clearViewOffset();
       camera.updateProjectionMatrix();
       render();
     });
@@ -522,10 +534,12 @@ export default function Board3D({ layout, positions, active, die, spin, fx, redu
       return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
     };
     const onWheel = (event: WheelEvent) => {
+      if (!options.current.zoomable) return;
       event.preventDefault();
       setUserZoom((z) => clampZoom(z * Math.exp(event.deltaY * 0.0015)));
     };
     const onDown = (event: PointerEvent) => {
+      if (options.current.showcase) return;
       pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
       host.setPointerCapture?.(event.pointerId);
       pinch = spread();
@@ -589,7 +603,7 @@ export default function Board3D({ layout, positions, active, die, spin, fx, redu
           </span>
         ))}
       </div>}
-      {!fallback && <div className="online-view-controls">
+      {!fallback && !showcase && <div className="online-view-controls">
         <button type="button" onClick={() => setAngle((current) => current - 0.45)}>向左轉</button>
         <button type="button" disabled={userZoom <= MIN_ZOOM} onClick={() => setUserZoom((z) => clampZoom(z / 1.2))}>拉近</button>
         <button type="button" disabled={userZoom >= MAX_ZOOM} onClick={() => setUserZoom((z) => clampZoom(z * 1.2))}>拉遠</button>

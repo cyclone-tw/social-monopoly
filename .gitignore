@@ -22,3 +22,10 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Cloudflare 本機房間資料與部署設定
+.wrangler/
+.dev.vars*
+
+# 舊的本機畫面原型
+/preview/

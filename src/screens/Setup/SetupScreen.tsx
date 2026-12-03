@@ -93,6 +93,8 @@ export function SetupScreen({ onStart, onlineEnabled }: { onStart: (game: LocalG
       saveSheetUrl(url.trim());
       setSheetState({ loading: false, error: '' });
     } catch (e) {
+      // 讀失敗就清掉上一次的套組，免得畫面上的網址和能開局的題目對不起來
+      setSheet(null);
       setSheetState({ loading: false, error: (e as Error).message });
     }
   }

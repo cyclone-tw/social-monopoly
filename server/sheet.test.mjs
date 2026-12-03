@@ -59,6 +59,9 @@ test('看不懂的列跳過並說明是第幾列，不讓整個套組失敗', ()
   const unclear = deck.cards.find((c) => c.scenario === '正解寫錯');
   assert.equal(unclear.check, undefined, '正解看不懂就改由老師判定');
   assert.equal(deck.cards.find((c) => c.scenario === '圖片網址不合格').image, undefined);
+  const seven = parseSheetSet({ name: '七個選項', headers, rows: [row({ 主題: '1', 情境: '太多選項', 選項: '1；2；3；4；5；6；7' })] });
+  assert.equal(seven.cards[0].options.length, 6);
+  assert.match(seven.issues[0].message, /最多 6 個/);
 });
 
 test('缺主題就不能開局；缺欄位名稱會說清楚', () => {
@@ -112,6 +115,8 @@ test('GAS 傳回的內容要先過格式檢查', () => {
 test('網址與圖片網址檢查', () => {
   assert.equal(sheetUrlProblem('https://script.google.com/macros/s/AKfycbzj_eWasf4wrpT3kTXWHoyxGfw25iA0X/exec'), null);
   assert.match(sheetUrlProblem('https://script.google.com/macros/s/AKfycbzj_eWasf4wrpT3kTXWHoyxGfw25iA0X/dev'), /dev/);
+  assert.equal(sheetUrlProblem('https://script.google.com/a/macros/school.edu.tw/s/AKfycbzj_eWasf4wrpT3kTXWHoyxGfw25iA0X/exec'), null, '學校帳號的網址');
+  assert.equal(sheetUrlProblem('https://script.google.com/a/school.edu.tw/macros/s/AKfycbzj_eWasf4wrpT3kTXWHoyxGfw25iA0X/exec'), null);
   assert.ok(sheetUrlProblem('https://evil.example/exec'));
   assert.ok(sheetUrlProblem(''));
   assert.equal(sceneImageUrl('https://drive.google.com/open?id=1_BCBej_6lGmAuVDhcUnrD5KBZhVQ8BoD'), 'https://lh3.googleusercontent.com/d/1_BCBej_6lGmAuVDhcUnrD5KBZhVQ8BoD=w1200');

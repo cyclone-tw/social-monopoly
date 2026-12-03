@@ -157,7 +157,9 @@ export function parseSheetSet(set: SheetSet, setIndex = 0): SheetDeck {
       if (!scenario) { issues.push({ row: n, message: '「情境」是空的，這列沒有收進來。' }); return; }
       const theme = themeOf(get('theme'));
       if (!theme) { issues.push({ row: n, message: `「主題」寫的是「${clip(get('theme'), 12)}」，請改成 1～5 或主題名稱。` }); return; }
-      const options = splitList(get('options')).map((o) => clip(o, 60)).slice(0, 6);
+      const allOptions = splitList(get('options')).map((o) => clip(o, 60));
+      const options = allOptions.slice(0, 6);
+      if (allOptions.length > 6) issues.push({ row: n, message: `選項最多 6 個，後面 ${allOptions.length - 6} 個沒有收進來。` });
       const type = typeOf(get('type'), options.length > 0);
       if (!type) { issues.push({ row: n, message: `「題型」寫的是「${clip(get('type'), 8)}」，請改成選擇題、是非題、問答題或演練題。` }); return; }
       if (type === 'choice' && options.length < 2) { issues.push({ row: n, message: '選擇題至少要兩個選項（一個選項一行，或用；分開）。' }); return; }
@@ -216,7 +218,8 @@ export function sheetUrlProblem(url: string): string | null {
   const text = url.trim();
   if (!text) return '請貼上部署後拿到的網頁應用程式網址。';
   if (/\/dev(\?|$)/.test(text)) return '這是測試用的 /dev 網址，請改貼部署後以 /exec 結尾的網址。';
-  if (!/^https:\/\/script\.google\.com\/(?:a\/[^/]+\/)?macros\/s\/[\w-]{20,}\/exec(\?.*)?$/.test(text)) {
+  // 個人帳號是 /macros/s/…；學校或公司帳號（Google Workspace）可能是 /a/macros/<網域>/s/… 或 /a/<網域>/macros/s/…
+  if (!/^https:\/\/script\.google\.com\/(?:macros|a\/[^/]+\/macros|a\/macros\/[^/]+)\/s\/[\w-]{20,}\/exec(\?.*)?$/.test(text)) {
     return '網址要是 https://script.google.com/macros/s/……/exec 這種形式（部署後「網頁應用程式」那一欄的網址）。';
   }
   return null;

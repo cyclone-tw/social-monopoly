@@ -26,19 +26,23 @@ export async function fetchSheetBook(url: string): Promise<SheetBook> {
   const controller = new AbortController();
   let timedOut = false;
   const timer = setTimeout(() => { timedOut = true; controller.abort(); }, 20_000);
+  let raw: unknown;
   try {
-    // 不帶 Google 的登入資料：題庫要能讓任何人讀，跟學生的裝置有沒有登入無關。
-    response = await fetch(url.trim(), { credentials: 'omit', cache: 'no-store', signal: controller.signal });
-  } catch {
-    if (timedOut) throw new SheetError('Google 太久沒回應，請稍後再試一次。');
-    throw new SheetError('讀不到這個試算表。請確認部署時「誰可以存取」選的是「所有人」，而且網路是通的。');
+    try {
+      // 不帶 Google 的登入資料：題庫要能讓任何人讀，跟學生的裝置有沒有登入無關。
+      response = await fetch(url.trim(), { credentials: 'omit', cache: 'no-store', signal: controller.signal });
+    } catch {
+      if (timedOut) throw new SheetError('Google 太久沒回應，請稍後再試一次。');
+      throw new SheetError('讀不到這個試算表。請確認部署時「誰可以存取」選的是「所有人」，而且網路是通的。');
+    }
+    if (!response.ok) throw new SheetError(`Google 回應錯誤（${response.status}），請稍後再試，或重新部署一次。`);
+    // 計時涵蓋讀完內容：回應卡在一半也會在 20 秒後結束
+    try { raw = await response.json(); } catch {
+      if (timedOut) throw new SheetError('Google 太久沒回應，請稍後再試一次。');
+      throw new SheetError('讀到的不是題庫資料。請確認貼的是部署後的網址，而且 GAS 程式是照說明頁貼上的版本。');
+    }
   } finally {
     clearTimeout(timer);
-  }
-  if (!response.ok) throw new SheetError(`Google 回應錯誤（${response.status}），請稍後再試，或重新部署一次。`);
-  let raw: unknown;
-  try { raw = await response.json(); } catch {
-    throw new SheetError('讀到的不是題庫資料。請確認貼的是部署後的網址，而且 GAS 程式是照說明頁貼上的版本。');
   }
   const book = readSheetBook(raw);
   if (!book) throw new SheetError('讀到的資料不是本遊戲的題庫格式。請照說明頁重新貼上 GAS 程式並部署新版本。');

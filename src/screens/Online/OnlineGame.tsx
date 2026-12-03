@@ -13,7 +13,6 @@ import { canSpeak, speak, useStopSpeechOnChange } from '../../lib/speech';
 import { setZhuyin, useZhuyin } from '../../lib/zhuyin';
 import { Icon } from '../../components/common/Icon';
 import { PET_NAME, petFor, petIcon, seatPet } from '../../domain/pets';
-import { loadSettings } from '../../repositories/settingsRepo';
 import type { Seat, Snapshot, OnlineGame as Game, Outcome } from './roomClient';
 import type { ThemeNames } from './localRoom';
 
@@ -44,7 +43,7 @@ const letter = (i: number) => String.fromCharCode(65 + i);
 function SpeakButton({ text, label }: { text: string; label: string }) {
   if (!canSpeak()) return null;
   return <button type="button" className="online-speak" aria-label={label} title={label}
-    onClick={() => speak(text, loadSettings().speechRate)}><Icon name="speaker" size={22} /></button>;
+    onClick={() => speak(text)}><Icon name="speaker" size={22} /></button>;
 }
 
 // 立體骰子按鈕的三個看得到的面：正面 5、上面 1、右面 3（3×3 格裡哪幾格有點）
@@ -375,7 +374,7 @@ function TaskPanel({ game, isHost, shared, yourTurn, enabled, send, shakeKey }: 
   const shaking = feedback && shakeKey === `${card.id}-${game.task?.attempt}`;
   const thinking = thinkLeft > 0;
   const verb = card.type === 'perform' ? '演練' : '分享';
-  const speech = () => speak([card.scenario, ...choices.map((choice, i) => letter(i) + '，' + choice)].join('。'), loadSettings().speechRate);
+  const speech = () => speak([card.scenario, ...choices.map((choice, i) => letter(i) + '，' + choice)].join('。'));
   const submitChoice = () => {
     if (selected === null) return;
     send('submit', { option: selected });

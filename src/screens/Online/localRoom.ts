@@ -4,13 +4,12 @@ import { createRoom, joinRoom, startRoom } from '../../../server/room.mjs';
 import { createGame, gameCommand, publicGame } from '../../../server/game.mjs';
 import type { GameState } from '../../../server/game.mjs';
 import type { LearningEvent, Mode, OnlineGame, Records, Snapshot } from './roomClient';
-import type { DeckKey, ResultRecord, ThemeId } from '../../domain/types';
+import type { DeckKey, ThemeId } from '../../domain/types';
 
 const STORAGE_KEY = 'social-monopoly.local-game.v1';
 const HOST = 'local-teacher';
 // 這些指令只有老師能下；其餘由輪到的玩家下。
 const HOST_COMMANDS = new Set(['judge', 'observe', 'skip', 'finish']);
-const THEMES: ThemeId[] = ['S1', 'S2', 'S3', 'S4', 'S5'];
 
 export type LocalPlayer = { name: string; avatarId: string };
 export type ThemeNames = Record<ThemeId, { name: string; short: string }>;
@@ -23,8 +22,6 @@ export type LocalGame = {
   game: GameState;
   log: LearningEvent[];
   savedAt: number;
-  /** 本局成果已存進教師後台的「學習記錄」。 */
-  archived?: boolean;
 };
 
 export function startLocalGame({ players, deckKey, deckTitle, themeNames, mode, cards, turns, now = Date.now() }: {
@@ -81,39 +78,4 @@ export function saveLocalGame(saved: LocalGame | null) {
     if (saved) localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
     else localStorage.removeItem(STORAGE_KEY);
   } catch { /* 存不下時這局仍可繼續，只是重新整理後無法接續。 */ }
-}
-
-const DONE = new Set(['correct', 'done', 'practice_done']);
-
-/** 本局結束：整理成教師後台「學習記錄」的一筆成果。 */
-export function toResultRecord(saved: LocalGame, now = Date.now()): ResultRecord {
-  const { game } = saved;
-  const ranked = game.players.map((p, i) => ({ i, stamps: p.stamps.length, score: p.score }))
-    .sort((a, b) => b.stamps - a.stamps || b.score - a.score);
-  const rankOf = new Map(ranked.map((r, n) => [r.i, n + 1]));
-  return {
-    sessionId: game.sessionId,
-    at: now,
-    deck: saved.deckKey,
-    durationMin: Math.max(1, Math.round((now - game.startedAt) / 60_000)),
-    endReason: (game.endReason === 'stamps' || game.endReason === 'turns' ? game.endReason : 'manual'),
-    turns: game.turn,
-    players: game.players.map((p, i) => {
-      const mine = saved.log.filter((e) => e.student === p.name);
-      const byTheme = Object.fromEntries(THEMES.map((theme) => {
-        const events = mine.filter((e) => e.theme === theme);
-        return [theme, {
-          done: events.filter((e) => DONE.has(e.result) && !e.hintLevel).length,
-          hinted: events.filter((e) => e.result === 'hinted' || (DONE.has(e.result) && e.hintLevel > 0)).length,
-          retry: events.filter((e) => e.result === 'retry' || e.result === 'revealed').length,
-          scaffoldLevels: events.map((e) => e.hintLevel).filter((n) => n > 0),
-        }];
-      })) as ResultRecord['players'][number]['byTheme'];
-      return {
-        name: p.name, avatarId: saved.players[i]?.avatarId ?? '', score: p.score, stamps: p.stamps as ThemeId[],
-        doneCount: THEMES.reduce((sum, t) => sum + byTheme[t].done + byTheme[t].hinted, 0),
-        byTheme, rank: rankOf.get(i) ?? i + 1,
-      };
-    }),
-  };
 }

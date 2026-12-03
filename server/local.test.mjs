@@ -1,7 +1,7 @@
 // 同一台輪流玩（src/screens/Online/localRoom.ts）：用跨裝置房間同一套規則，在瀏覽器裡跑。
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { localCommand, localSnapshot, startLocalGame, toResultRecord } from '../src/screens/Online/localRoom.ts';
+import { localCommand, localRecords, localSnapshot, startLocalGame } from '../src/screens/Online/localRoom.ts';
 import deckA from '../src/data/deckA.json' with { type: 'json' };
 
 const players = [{ name: '小樹', avatarId: 'cat' }, { name: '星星', avatarId: 'dog' }];
@@ -42,13 +42,11 @@ test('同機遊玩：每位玩家輪流在這台作答，老師在這台判定�
   assert.throws(() => localCommand(game, 'judge', { result: 'done' }), { code: 'invalid_phase' });
   game = localCommand(game, 'finish');
   assert.equal(game.game.phase, 'finished');
-  const record = toResultRecord(game, later(game, 5 * 60_000));
-  assert.equal(record.endReason, 'manual');
-  assert.equal(record.durationMin, 5);
-  assert.deepEqual(record.players.map((p) => p.avatarId), ['cat', 'dog']);
-  const scorer = record.players.find((p) => p.doneCount === 1);
-  assert.ok(scorer, '判定完成的那題算進成果');
-  assert.equal(scorer.rank, 1);
+  // 結算畫面下載 CSV 用的就是這局的紀錄：老師判定與觀察都在，學生名字是玩家輸入的名字
+  const records = localRecords(game);
+  assert.equal(records.sessionId, game.game.sessionId);
+  assert.deepEqual(records.events.map((e) => e.result), ['done', 'observed_independent']);
+  assert.ok(records.events.every((e) => players.some((p) => p.name === e.student)));
 });
 
 test('自主練習：這台不顯示老師判定；名字不合格或題庫缺主題就不開局', () => {

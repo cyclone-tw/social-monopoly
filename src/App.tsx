@@ -1,6 +1,5 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { SetupScreen } from './screens/Setup/SetupScreen';
-import { TeacherConsole } from './screens/TeacherConsole/TeacherConsole';
 import { saveLocalGame } from './screens/Online/localRoom';
 import type { LocalGame } from './screens/Online/localRoom';
 
@@ -9,7 +8,7 @@ const LocalGameScreen = lazy(() => import('./screens/Online/LocalGameScreen'));
 const onlineEnabled = import.meta.env.MODE === 'worker';
 const query = new URLSearchParams(location.search);
 
-type View = 'setup' | 'game' | 'teacher';
+type View = 'setup' | 'game';
 
 export default function App() {
   if (onlineEnabled && (query.has('online') || query.has('room'))) {
@@ -23,20 +22,9 @@ function LocalApp() {
   const [view, setView] = useState<View>('setup');
   const [game, setGame] = useState<LocalGame | null>(null);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.ctrlKey && e.shiftKey && e.key.toUpperCase() === 'T' && view === 'setup') {
-        e.preventDefault();
-        setView('teacher');
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [view]);
-
   return (
     <>
-      {view === 'setup' && <SetupScreen onlineEnabled={onlineEnabled} onTeacher={() => setView('teacher')} onStart={(next) => {
+      {view === 'setup' && <SetupScreen onlineEnabled={onlineEnabled} onStart={(next) => {
         saveLocalGame(next);
         setGame(next);
         setView('game');
@@ -46,7 +34,6 @@ function LocalApp() {
           <LocalGameScreen key={game.game.sessionId} initial={game} onExit={() => setView('setup')} />
         </Suspense>
       )}
-      {view === 'teacher' && <TeacherConsole onExit={() => setView('setup')} />}
     </>
   );
 }

@@ -2,10 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import OnlineGame from './OnlineGame';
 import RecordsPanel from './RecordsPanel';
 import { errorMessage } from './roomClient';
-import { localCommand, localRecords, localSnapshot, saveLocalGame, toResultRecord } from './localRoom';
+import { localCommand, localRecords, localSnapshot, saveLocalGame } from './localRoom';
 import type { LocalGame } from './localRoom';
-import { appendResult } from '../../repositories/resultsRepo';
-import { loadSettings } from '../../repositories/settingsRepo';
 import './online.css';
 
 const UNDO_LIMIT = 20;
@@ -21,16 +19,12 @@ export default function LocalGameScreen({ initial, onExit }: { initial: LocalGam
   const snapshot = useMemo(() => localSnapshot(saved), [saved]);
   const finished = saved.game.phase === 'finished';
 
-  // 進行中的局存起來（可接續）；結束後清掉，成果已存進教師後台的「學習記錄」。
+  // 進行中的局存起來（可接續）；結束後清掉。紀錄不另外保存，結算畫面請老師下載 CSV。
   useEffect(() => { saveLocalGame(finished ? null : saved); }, [saved, finished]);
 
   function send(type: string, fields: Record<string, unknown> = {}) {
     try {
-      let next = localCommand(saved, type, fields);
-      if (next.game.phase === 'finished' && !next.archived) {
-        appendResult(toResultRecord(next), loadSettings().historyKeep);
-        next = { ...next, archived: true };
-      }
+      const next = localCommand(saved, type, fields);
       setHistory([...history.slice(-(UNDO_LIMIT - 1)), saved]);
       setSaved(next);
       setError('');

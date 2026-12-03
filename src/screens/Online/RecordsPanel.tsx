@@ -58,7 +58,7 @@ export default function RecordsPanel({ seat, local, revision, open = false }: { 
 
   return <details className="online-panel online-records" open={open}>
     <summary><h2>學習紀錄（教師）</h2></summary>
-    <p className="online-muted" role="status">{local ? '紀錄存在這台裝置；本局結束後也會存進教師後台的「學習記錄」。需要時可下載 CSV。'
+    <p className="online-muted" role="status">{local ? '紀錄只存在這台裝置的這一局，不會上傳。回到首頁開新局或放棄這局後就不見了，需要保存請先下載 CSV。'
       : !central ? '讀取中…' : !central.configured ? '未連接試算表，紀錄只保存在本房間 24 小時，請在結束前下載。'
       : central.sent === null ? '暫時查不到試算表的寫入狀態。'
       : `已寫入您的試算表${central.title ? '「' + central.title + '」' : ''} ${central.sent} 筆${central.pending || central.waiting ? `，待寫入 ${(central.pending || 0) + central.waiting} 筆（每 15 秒左右寫入一次）` : ''}。`}</p>

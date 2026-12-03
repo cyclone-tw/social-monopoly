@@ -47,6 +47,10 @@ function labelTexture(lines: string[], { bg = 'rgba(0,0,0,0)', fg = '#1d3b33', s
   return texture;
 }
 
+const MIN_ZOOM = 0.5;
+const MAX_ZOOM = 1.6;
+const clampZoom = (z: number) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z));
+
 export default function Board3D({ layout, positions, active, die, spin, fx, reduced, originRef }: Props) {
   const origin = useRef(originRef);
   origin.current = originRef;
@@ -56,13 +60,17 @@ export default function Board3D({ layout, positions, active, die, spin, fx, redu
   const [fallback, setFallback] = useState(false);
   const [angle, setAngle] = useState(0.58);
   const angleRef = useRef(angle);
+  // 使用者自己拉近（<1）或拉遠（>1）；滾輪、雙指捏合與按鈕都改這個值。
+  const [userZoom, setUserZoom] = useState(1);
+  const userZoomRef = useRef(userZoom);
   const layoutKey = layout.map((theme) => theme || '-').join(',');
 
   useEffect(() => {
     frame.current = { positions, active, die, spin, fx, reduced };
     angleRef.current = angle;
+    userZoomRef.current = userZoom;
     draw.current?.();
-  }, [positions, active, die, spin, fx, reduced, angle]);
+  }, [positions, active, die, spin, fx, reduced, angle, userZoom]);
 
   useEffect(() => {
     const host = container.current;
@@ -468,7 +476,7 @@ export default function Board3D({ layout, positions, active, die, spin, fx, redu
       look.lerp(lookTarget, 0.06);
       zoom = THREE.MathUtils.lerp(zoom, followMoving ? 0.84 : 1, 0.05);
       const sway = motion ? Math.sin(t * 0.18) * 0.1 : 0;
-      const distance = Math.max(12.5, 12.5 / aspect) * zoom;
+      const distance = Math.max(12.5, 12.5 / aspect) * zoom * userZoomRef.current;
       const a = angleRef.current + sway;
       camera.position.set(look.x + Math.sin(a) * distance, distance * 0.85, look.z + Math.cos(a) * distance);
       if (shake > 0.001) {
@@ -505,11 +513,53 @@ export default function Board3D({ layout, positions, active, die, spin, fx, redu
       render();
     });
     observer.observe(host);
+
+    // 滾輪與雙指捏合縮放；單指（或滑鼠）左右拖曳轉動視角。
+    const pointers = new Map<number, { x: number; y: number }>();
+    let pinch = 0;
+    const spread = () => {
+      const [a, b] = [...pointers.values()];
+      return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
+    };
+    const onWheel = (event: WheelEvent) => {
+      event.preventDefault();
+      setUserZoom((z) => clampZoom(z * Math.exp(event.deltaY * 0.0015)));
+    };
+    const onDown = (event: PointerEvent) => {
+      pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      host.setPointerCapture?.(event.pointerId);
+      pinch = spread();
+    };
+    const onMove = (event: PointerEvent) => {
+      const last = pointers.get(event.pointerId);
+      if (!last) return;
+      const dx = event.clientX - last.x;
+      pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      if (pointers.size >= 2) {
+        const now = spread();
+        if (pinch && now) setUserZoom((z) => clampZoom(z * pinch / now));
+        pinch = now;
+      } else if (dx) setAngle((current) => current - dx * 0.008);
+    };
+    const onUp = (event: PointerEvent) => {
+      pointers.delete(event.pointerId);
+      pinch = spread();
+    };
+    host.addEventListener('wheel', onWheel, { passive: false });
+    host.addEventListener('pointerdown', onDown);
+    host.addEventListener('pointermove', onMove);
+    host.addEventListener('pointerup', onUp);
+    host.addEventListener('pointercancel', onUp);
     draw.current();
     return () => {
       looping = false;
       window.cancelAnimationFrame(rafId);
       observer.disconnect();
+      host.removeEventListener('wheel', onWheel);
+      host.removeEventListener('pointerdown', onDown);
+      host.removeEventListener('pointermove', onMove);
+      host.removeEventListener('pointerup', onUp);
+      host.removeEventListener('pointercancel', onUp);
       draw.current = null;
       const geometries = new Set<THREE.BufferGeometry>();
       const materials = new Set<THREE.Material>();
@@ -541,6 +591,8 @@ export default function Board3D({ layout, positions, active, die, spin, fx, redu
       </div>}
       {!fallback && <div className="online-view-controls">
         <button type="button" onClick={() => setAngle((current) => current - 0.45)}>向左轉</button>
+        <button type="button" disabled={userZoom <= MIN_ZOOM} onClick={() => setUserZoom((z) => clampZoom(z / 1.2))}>拉近</button>
+        <button type="button" disabled={userZoom >= MAX_ZOOM} onClick={() => setUserZoom((z) => clampZoom(z * 1.2))}>拉遠</button>
         <button type="button" onClick={() => setAngle((current) => current + 0.45)}>向右轉</button>
       </div>}
     </div>

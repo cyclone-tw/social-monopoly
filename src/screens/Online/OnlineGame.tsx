@@ -166,30 +166,46 @@ function GameView({ seat, snapshot, game, enabled, send, local }: Omit<Props, 't
 
   const board = (
     <section className="online-panel online-board-panel" inert={overlayOpen}>
-      <div className="online-row">
-        <h2>第 {game.turn} / {game.turnLimit} 回合 <span className="online-mode">{game.mode === 'self' ? '自主練習' : '教師帶領'}</span></h2>
-        <div className="online-toggles">
-          <label className="online-motion"><input type="checkbox" checked={sound} onChange={(e) => { setSound(e.target.checked); setSoundEnabled(e.target.checked); }} />音效</label>
-          <label className="online-motion"><input type="checkbox" checked={reduced} onChange={(e) => setReduced(e.target.checked)} />減少動畫</label>
+      <div className="online-hud online-hud-top">
+        <div className="online-row">
+          <h2>第 {game.turn} / {game.turnLimit} 回合 <span className="online-mode">{game.mode === 'self' ? '自主練習' : '教師帶領'}</span></h2>
+          <div className="online-toggles">
+            <label className="online-motion"><input type="checkbox" checked={sound} onChange={(e) => { setSound(e.target.checked); setSoundEnabled(e.target.checked); }} />音效</label>
+            <label className="online-motion"><input type="checkbox" checked={reduced} onChange={(e) => setReduced(e.target.checked)} />減少動畫</label>
+            {student && <FullscreenButton />}
+          </div>
         </div>
+        <p className="online-turn" role="status">
+          <span className="online-dot" style={{ background: PAWN_COLORS[game.currentPlayer % PAWN_COLORS.length] }} aria-hidden="true" />
+          {yourTurn && !shared ? '輪到你了！' : '輪到 ' + active.name}
+          {animation?.spin != null ? ' · 骰子滾動中…' : game.lastRoll && game.lastRoll.playerIndex === game.currentPlayer && game.phase !== 'roll'
+            ? ' · 擲出 ' + die + ' 點' : ''}
+        </p>
       </div>
-      <p className="online-turn" role="status">
-        <span className="online-dot" style={{ background: PAWN_COLORS[game.currentPlayer % PAWN_COLORS.length] }} aria-hidden="true" />
-        {yourTurn && !shared ? '輪到你了！' : '輪到 ' + active.name}
-        {animation?.spin != null ? ' · 骰子滾動中…' : game.lastRoll && game.lastRoll.playerIndex === game.currentPlayer && game.phase !== 'roll'
-          ? ' · 擲出 ' + die + ' 點' : ''}
-      </p>
       <Suspense fallback={<p>正在載入棋盤……</p>}>
         <Board3D layout={game.layout} positions={positions} active={game.currentPlayer} die={die}
           spin={animation?.spin ?? null} fx={fx} reduced={reduced} originRef={tileOrigin} />
       </Suspense>
-      <div className="online-row online-board-actions">
-        <p>所在格 {animation ? Math.floor(animation.position) : active.position}
-          {!animation && (active.position === 0 ? ' · 起點' : activeTheme ? ' · ' + themeName(activeTheme) : ' · 自主挑戰')}
-        </p>
-        {game.phase === 'roll' && <button type="button" className={yourTurn && canAct ? 'online-roll online-glow' : 'online-roll'}
-          disabled={!canAct || !yourTurn} onClick={() => send('roll')}>擲骰子</button>}
-        {game.phase === 'turn_end' && !student && <button type="button" disabled={!canAct} onClick={() => send('next')}>換下一位</button>}
+      <div className="online-hud online-hud-bottom">
+        {student && <ul className="online-score-strip" aria-label="玩家分數與印章">
+          {game.players.map((p, i) => <li key={p.name} className={(i === game.currentPlayer ? 'now ' : '') + (i === snapshot.playerIndex ? 'me' : '')}>
+            <span className="online-dot" style={{ background: PAWN_COLORS[i % PAWN_COLORS.length] }} aria-hidden="true" />
+            <strong>{p.name}{i === snapshot.playerIndex ? '（你）' : ''}</strong>
+            <span className="online-stamps" aria-label={p.stamps.length + ' 枚印章'}>
+              {SLOTS.map(({ id }) => <i key={id} className={p.stamps.includes(id) ? 'on' : undefined}
+                style={{ background: p.stamps.includes(id) ? THEME_COLORS[id] : '#e6ece9' }} />)}
+            </span>
+            <span>{p.score} 分</span>
+          </li>)}
+        </ul>}
+        <div className="online-row online-board-actions">
+          <p>所在格 {animation ? Math.floor(animation.position) : active.position}
+            {!animation && (active.position === 0 ? ' · 起點' : activeTheme ? ' · ' + themeName(activeTheme) : ' · 自主挑戰')}
+          </p>
+          {game.phase === 'roll' && <button type="button" className={yourTurn && canAct ? 'online-roll online-glow' : 'online-roll'}
+            disabled={!canAct || !yourTurn} onClick={() => send('roll')}>擲骰子</button>}
+          {game.phase === 'turn_end' && !student && <button type="button" disabled={!canAct} onClick={() => send('next')}>換下一位</button>}
+        </div>
       </div>
       {game.phase === 'choose' && !animation && (
         <div className="online-picks">
@@ -201,23 +217,15 @@ function GameView({ seat, snapshot, game, enabled, send, local }: Omit<Props, 't
           </div> : <p>等待 {active.name} 選擇主題。</p>}
         </div>
       )}
-      {student && <ul className="online-score-strip" aria-label="玩家分數與印章">
-        {game.players.map((p, i) => <li key={p.name} className={(i === game.currentPlayer ? 'now ' : '') + (i === snapshot.playerIndex ? 'me' : '')}>
-          <span className="online-dot" style={{ background: PAWN_COLORS[i % PAWN_COLORS.length] }} aria-hidden="true" />
-          <strong>{p.name}{i === snapshot.playerIndex ? '（你）' : ''}</strong>
-          <span className="online-stamps" aria-label={p.stamps.length + ' 枚印章'}>
-            {SLOTS.map(({ id }) => <i key={id} className={p.stamps.includes(id) ? 'on' : undefined}
-              style={{ background: p.stamps.includes(id) ? THEME_COLORS[id] : '#e6ece9' }} />)}
-          </span>
-          <span>{p.score} 分</span>
-        </li>)}
-      </ul>}
-      {local?.bar}
+      {local && <details className="online-hud online-hud-menu">
+        <summary>選單</summary>
+        {local.bar}
+      </details>}
     </section>
   );
 
   if (student) return (
-    <div className="online-game online-student">
+    <div className="online-game online-student online-immersive">
       <Celebration burst={burst} reduced={reduced} />
       {board}
       {overlayOpen && <TaskOverlay key={game.turn + '-' + game.currentPlayer + '-' + game.lastRoll?.revision} origin={tileOrigin} reduced={reduced}>
@@ -260,6 +268,21 @@ function GameView({ seat, snapshot, game, enabled, send, local }: Omit<Props, 't
       </aside>
     </div>
   );
+}
+
+/** 全螢幕按鈕：平板上把棋盤畫面放到最大（瀏覽器不支援時不顯示）。 */
+function FullscreenButton() {
+  const [on, setOn] = useState(() => Boolean(document.fullscreenElement));
+  useEffect(() => {
+    const sync = () => setOn(Boolean(document.fullscreenElement));
+    document.addEventListener('fullscreenchange', sync);
+    return () => document.removeEventListener('fullscreenchange', sync);
+  }, []);
+  if (!document.fullscreenEnabled) return null;
+  return <button type="button" className="online-secondary online-fullscreen" aria-pressed={on} onClick={() => {
+    if (document.fullscreenElement) void document.exitFullscreen();
+    else void document.documentElement.requestFullscreen().catch(() => { /* 使用者或瀏覽器拒絕時維持原樣 */ });
+  }}>{on ? '離開全螢幕' : '全螢幕'}</button>;
 }
 
 /** 學生端：題目卡從棋子落點的格子放大成全螢幕，背後棋盤變暗。 */

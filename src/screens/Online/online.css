@@ -270,3 +270,59 @@
 /* 同一台輪流玩：棋盤下方的上一步、結束本局與本局紀錄；題目卡上的上一步。 */
 .online-local-bar { display:grid; gap:12px; margin-top:16px; }
 .online-local-undo { justify-content:flex-end; margin-top:12px; }
+
+/* ── 沉浸版面（學生端與同一台輪流玩）：3D 棋盤鋪滿整個畫面，資訊浮在棋盤上 ── */
+.online-hud { display:contents; }
+.online-canvas { touch-action:pan-y; }
+.online-immersive .online-board-panel {
+  position:fixed; inset:0; z-index:1; margin:0; padding:0; border:0; border-radius:0; box-shadow:none;
+  background:linear-gradient(#cfe8f3, #eef6ea);
+}
+.online-immersive .online-map { position:absolute; inset:0; border:0; border-radius:0; background:transparent; }
+.online-immersive .online-map .online-canvas { height:100%; touch-action:none; cursor:grab; }
+.online-immersive .online-map .online-canvas:active { cursor:grabbing; }
+.online-immersive .online-view-controls {
+  position:absolute; right:max(12px, env(safe-area-inset-right)); top:50%; transform:translateY(-50%);
+  flex-direction:column; padding:0; z-index:2;
+}
+.online-immersive .online-view-controls button { box-shadow:0 4px 14px #0002; }
+.online-immersive .online-hud {
+  position:absolute; z-index:2; display:flex; gap:8px;
+  padding:10px 14px; border-radius:16px; background:#f7fbf8e8; backdrop-filter:blur(6px);
+  box-shadow:0 6px 22px #0d26201f;
+}
+.online-immersive .online-hud-top {
+  top:max(12px, env(safe-area-inset-top)); left:max(12px, env(safe-area-inset-left));
+  max-width:min(620px, calc(100% - 140px)); flex-direction:column; align-items:stretch;
+}
+.online-immersive .online-hud-bottom {
+  left:max(12px, env(safe-area-inset-left)); right:max(12px, env(safe-area-inset-right)); bottom:max(12px, env(safe-area-inset-bottom));
+  flex-wrap:wrap; align-items:center; justify-content:space-between;
+}
+.online-immersive .online-hud-bottom .online-board-actions { margin-left:auto; }
+.online-immersive .online-hud-menu {
+  top:max(12px, env(safe-area-inset-top)); right:max(12px, env(safe-area-inset-right));
+  display:block; max-width:min(440px, calc(100% - 24px)); max-height:calc(100% - 120px); overflow:auto;
+}
+.online-hud-menu > summary { cursor:pointer; font-weight:750; min-height:44px; display:flex; align-items:center; }
+.online-hud-menu .online-local-bar { margin-top:8px; }
+.online-immersive .online-picks {
+  position:absolute; z-index:3; left:50%; top:50%; transform:translate(-50%, -50%); width:min(560px, calc(100% - 32px));
+  padding:18px; border-radius:20px; background:#f7fbf8f2; box-shadow:0 18px 50px #0d262040;
+}
+/* 浮在棋盤上的錯誤訊息、跨裝置的連線狀態與離開按鈕 */
+.online-page:has(.online-immersive) > .online-alert {
+  position:fixed; z-index:30; top:max(12px, env(safe-area-inset-top)); left:50%; transform:translateX(-50%); max-width:min(560px, calc(100% - 24px));
+}
+.online-page:has(.online-immersive) .online-room-bar {
+  position:fixed; z-index:3; top:max(12px, env(safe-area-inset-top)); right:max(12px, env(safe-area-inset-right));
+  margin:0; padding:6px 12px; border-radius:99px; background:#f7fbf8e8; font-size:.9rem;
+}
+.online-page:has(.online-immersive) .online-leave {
+  position:fixed; z-index:3; right:max(12px, env(safe-area-inset-right)); top:calc(max(12px, env(safe-area-inset-top)) + 52px); margin:0;
+}
+@media (max-width: 700px) {
+  .online-immersive .online-hud-top { max-width:calc(100% - 24px); }
+  .online-immersive .online-hud-menu { top:auto; bottom:calc(max(12px, env(safe-area-inset-bottom)) + 120px); }
+  .online-immersive .online-view-controls { top:auto; bottom:calc(max(12px, env(safe-area-inset-bottom)) + 120px); transform:none; right:auto; left:12px; }
+}

@@ -10,7 +10,9 @@ import { PAWN_COLORS } from './pawnColors';
 
 const TILE_COLORS: Record<ThemeId, string> = { S1: '#f8a65d', S2: '#5fc7a6', S3: '#6fa8f0', S4: '#e58ac4', S5: '#f2cf3f' };
 const coordinates = GRID.map(([r, c]) => ({ x: c - 4.5, z: r - 4.5 }));
-const DIE_HOME = new THREE.Vector3(0, 0.95, 0);
+// 骰子放大到 1.2 倍：邊長 1.4 × 1.2 ≈ 1.68，中心要抬高到半邊長以上
+const DIE_SCALE = 1.2;
+const DIE_HOME = new THREE.Vector3(0, 0.95 + 0.7 * (DIE_SCALE - 0.85), 0);
 const DIE_FROM = new THREE.Vector3(-3.2, 3.6, 3.4);
 
 /** 一次性的 3D 特效：答對撒花、得印章衝擊波、答錯搖頭冒煙。 */
@@ -33,6 +35,8 @@ type Props = Frame & {
   zoomable?: boolean;
   /** 首頁展示：鏡頭自動慢慢環繞，不顯示操作按鈕、不接受拖曳與縮放。 */
   showcase?: boolean;
+  /** 點棋盤中間的骰子就擲骰（輪到你時才給）；拖曳轉視角不算點擊。 */
+  onDieClick?: () => void;
   /** 每位玩家的 3D 動物（public/pets）；沒給或載不到就用原本的彩色棋子。 */
   animals?: (string | null | undefined)[];
 };
@@ -63,7 +67,7 @@ const MIN_ZOOM = 0.5;
 const MAX_ZOOM = 1.6;
 const clampZoom = (z: number) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z));
 
-export default function Board3D({ layout, positions, active, die, spin, fx, reduced, originRef, zoomable = false, showcase = false, animals }: Props) {
+export default function Board3D({ layout, positions, active, die, spin, fx, reduced, originRef, zoomable = false, showcase = false, animals, onDieClick }: Props) {
   const origin = useRef(originRef);
   origin.current = originRef;
   const container = useRef<HTMLDivElement>(null);
@@ -75,8 +79,8 @@ export default function Board3D({ layout, positions, active, die, spin, fx, redu
   // 使用者自己拉近（<1）或拉遠（>1）；滾輪、雙指捏合與按鈕都改這個值。
   const [userZoom, setUserZoom] = useState(1);
   const userZoomRef = useRef(userZoom);
-  const options = useRef({ zoomable, showcase });
-  options.current = { zoomable, showcase };
+  const options = useRef({ zoomable, showcase, onDieClick });
+  options.current = { zoomable, showcase, onDieClick };
   const layoutKey = layout.map((theme) => theme || '-').join(',');
   const animalsRef = useRef(animals);
   animalsRef.current = animals;
@@ -309,9 +313,9 @@ export default function Board3D({ layout, positions, active, die, spin, fx, redu
     scene.add(arrow);
 
     const dice = shadowy(createDie(mat(0xffffff, { roughness: 0.3 }), mat(0x176052)), true, false);
-    dice.scale.setScalar(0.85);
+    dice.scale.setScalar(DIE_SCALE);
     scene.add(dice);
-    const dieShadow = new THREE.Mesh(new THREE.CircleGeometry(0.7, 24), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.18, depthWrite: false }));
+    const dieShadow = new THREE.Mesh(new THREE.CircleGeometry(0.7 * DIE_SCALE / 0.85, 24), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.18, depthWrite: false }));
     dieShadow.rotation.x = -Math.PI / 2;
     dieShadow.position.y = 0.07;
     scene.add(dieShadow);
@@ -512,7 +516,7 @@ export default function Board3D({ layout, positions, active, die, spin, fx, redu
         const settle = THREE.MathUtils.smoothstep(p, 0.72, 1);
         dice.quaternion.copy(chaos).slerp(dieResultQuaternion(die), settle);
         dieShadow.position.set(dice.position.x, 0.07, dice.position.z);
-        dieShadow.scale.setScalar(1 - Math.min(0.6, (dice.position.y - 0.95) * 0.2));
+        dieShadow.scale.setScalar(1 - Math.min(0.6, (dice.position.y - DIE_HOME.y) * 0.2));
         if (p > 0.25 && Math.abs(Math.sin(p * Math.PI * 3.2)) < 0.08) shake = Math.max(shake, 0.06 * (1 - p));
       } else {
         dice.position.set(DIE_HOME.x, DIE_HOME.y + (motion ? Math.sin(t * 1.6) * 0.08 : 0), DIE_HOME.z);
@@ -599,8 +603,22 @@ export default function Board3D({ layout, positions, active, die, spin, fx, redu
       event.preventDefault();
       setUserZoom((z) => clampZoom(z * Math.exp(event.deltaY * 0.0015)));
     };
+    // 按下到放開移動不到 8px 才算點擊，用來點骰子
+    let press: { x: number; y: number; moved: number } | null = null;
+    const raycaster = new THREE.Raycaster();
+    const hitsDie = (event: PointerEvent) => {
+      const rect = renderer.domElement.getBoundingClientRect();
+      const point = new THREE.Vector2((event.clientX - rect.left) / rect.width * 2 - 1, -(event.clientY - rect.top) / rect.height * 2 + 1);
+      raycaster.setFromCamera(point, camera);
+      return raycaster.intersectObject(dice, true).length > 0;
+    };
+    const onHover = (event: PointerEvent) => {
+      if (pointers.size || event.pointerType !== 'mouse') return;
+      host.style.cursor = options.current.onDieClick && hitsDie(event) ? 'pointer' : '';
+    };
     const onDown = (event: PointerEvent) => {
       if (options.current.showcase) return;
+      press = pointers.size ? null : { x: event.clientX, y: event.clientY, moved: 0 };
       pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
       host.setPointerCapture?.(event.pointerId);
       pinch = spread();
@@ -609,6 +627,7 @@ export default function Board3D({ layout, positions, active, die, spin, fx, redu
       const last = pointers.get(event.pointerId);
       if (!last) return;
       const dx = event.clientX - last.x;
+      if (press) press.moved = Math.max(press.moved, Math.hypot(event.clientX - press.x, event.clientY - press.y));
       pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
       if (pointers.size >= 2) {
         const now = spread();
@@ -617,12 +636,16 @@ export default function Board3D({ layout, positions, active, die, spin, fx, redu
       } else if (dx) setAngle((current) => current - dx * 0.008);
     };
     const onUp = (event: PointerEvent) => {
+      const click = event.type === 'pointerup' && press && press.moved < 8 && pointers.size === 1;
       pointers.delete(event.pointerId);
       pinch = spread();
+      press = null;
+      if (click && options.current.onDieClick && hitsDie(event)) options.current.onDieClick();
     };
     host.addEventListener('wheel', onWheel, { passive: false });
     host.addEventListener('pointerdown', onDown);
     host.addEventListener('pointermove', onMove);
+    host.addEventListener('pointermove', onHover);
     host.addEventListener('pointerup', onUp);
     host.addEventListener('pointercancel', onUp);
     draw.current();
@@ -634,6 +657,7 @@ export default function Board3D({ layout, positions, active, die, spin, fx, redu
       host.removeEventListener('wheel', onWheel);
       host.removeEventListener('pointerdown', onDown);
       host.removeEventListener('pointermove', onMove);
+      host.removeEventListener('pointermove', onHover);
       host.removeEventListener('pointerup', onUp);
       host.removeEventListener('pointercancel', onUp);
       draw.current = null;

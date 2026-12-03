@@ -2,10 +2,13 @@ import { useMemo, useState } from 'react';
 import { Icon } from '../../components/common/Icon';
 import { Avatar, AVATAR_IDS, AVATAR_NAME } from '../../components/common/Avatar';
 import { SLOTS, SLOT_ICON } from '../../domain/themes.config';
-import { listAllDecks, getDeckCards, getThemeNamesForDeck } from '../../domain/deckRegistry';
+import { listAllDecks, getDeckCards, getDeckTitle, getThemeNamesForDeck } from '../../domain/deckRegistry';
+import { isBuiltinDeck } from '../../data/builtinDecks';
 import { loadSettings } from '../../repositories/settingsRepo';
-import { loadSession } from '../../repositories/gameRepo';
-import { useGameStore } from '../../store/gameStore';
+import { loadLocalGame, saveLocalGame, startLocalGame } from '../Online/localRoom';
+import type { LocalGame } from '../Online/localRoom';
+import { errorMessage } from '../Online/roomClient';
+import type { Mode } from '../Online/roomClient';
 
 interface PlayerCfg {
   name: string;
@@ -14,15 +17,16 @@ interface PlayerCfg {
 
 const DEFAULT_AVATARS = ['dog', 'bear', 'rabbit', 'cat'];
 
-export function SetupScreen({ onPlay, onTeacher, onlineEnabled }: { onPlay: () => void; onTeacher: () => void; onlineEnabled?: boolean }) {
-  const newGame = useGameStore((s) => s.newGame);
-  const resumeIfAny = useGameStore((s) => s.resumeIfAny);
-  const reduceMotion = useGameStore((s) => s.reduceMotion);
-  const toggleReduceMotion = useGameStore((s) => s.toggleReduceMotion);
+const MODES: { id: Mode; label: string; hint: string }[] = [
+  { id: 'teacher', label: '教師帶領', hint: '有正解的題目立即回饋；分享、演練題由老師在這台判定。' },
+  { id: 'self', label: '自主練習', hint: '有正解的題目立即回饋；分享、演練題由學生自評完成。' },
+];
 
+export function SetupScreen({ onStart, onTeacher, onlineEnabled }: { onStart: (game: LocalGame) => void; onTeacher: () => void; onlineEnabled?: boolean }) {
   const decks = useMemo(() => listAllDecks(), []);
-  const saved = useMemo(() => loadSession(), []);
+  const [saved, setSaved] = useState(loadLocalGame);
   const [deckKey, setDeckKey] = useState(decks[0]?.key ?? 'A');
+  const [mode, setMode] = useState<Mode>('teacher');
   const [count, setCount] = useState<1 | 2 | 3 | 4>(2);
   const [players, setPlayers] = useState<PlayerCfg[]>(
     DEFAULT_AVATARS.map((a) => ({ name: '', avatarId: a })),
@@ -48,18 +52,18 @@ export function SetupScreen({ onPlay, onTeacher, onlineEnabled }: { onPlay: () =
       setWarn('有玩家名字重複了，請改成不一樣的名字再開始。');
       return;
     }
-    setWarn('');
     const settings = loadSettings();
-    const config = { ...settings, deck: deckKey, playerCount: count };
-    const cards = getDeckCards(deckKey);
-    const themeNames = getThemeNamesForDeck(deckKey);
-    newGame(config, ps, cards, themeNames);
-    onPlay();
-  };
-
-  const resume = () => {
-    resumeIfAny();
-    onPlay();
+    try {
+      onStart(startLocalGame({
+        players: ps, deckKey, deckTitle: getDeckTitle(deckKey), mode, cards: getDeckCards(deckKey),
+        themeNames: isBuiltinDeck(deckKey) ? undefined : getThemeNamesForDeck(deckKey),
+        turns: settings.endCondition.turnLimit ?? 16,
+      }));
+      setWarn('');
+    } catch (e) {
+      const code = (e as { code?: string }).code ?? '';
+      setWarn(code === 'incomplete_deck' ? '這份題庫有主題還沒有題目，請到教師後台補題，或換一份題庫。' : errorMessage(code));
+    }
   };
 
   return (
@@ -81,16 +85,21 @@ export function SetupScreen({ onPlay, onTeacher, onlineEnabled }: { onPlay: () =
               <b style={{ fontSize: 19 }}>有一局還沒玩完</b>
               <div className="who">
                 {saved.players.map((p) => (
-                  <Avatar key={p.id} id={p.avatarId} size={30} />
+                  <Avatar key={p.name} id={p.avatarId} size={30} />
                 ))}
                 <span style={{ fontSize: 15, color: 'var(--primary-ink)' }}>
-                  第 {saved.turn} 回合 · {saved.players.map((p) => p.name).join('、')}
+                  第 {saved.game.turn} 回合 · {saved.players.map((p) => p.name).join('、')}
                 </span>
               </div>
             </div>
-            <button className="btn" onClick={resume}>
+            <button className="btn" onClick={() => onStart(saved)}>
               <Icon name="play" size={24} />繼續上一局
             </button>
+            <button className="tiny" onClick={() => {
+              if (!window.confirm('放棄這局後無法接續，已作答的紀錄不會存進學習記錄。確定要放棄嗎？')) return;
+              saveLocalGame(null);
+              setSaved(null);
+            }}>放棄這局</button>
           </section>
         )}
 
@@ -134,7 +143,19 @@ export function SetupScreen({ onPlay, onTeacher, onlineEnabled }: { onPlay: () =
         </section>
 
         <section className="clay sec">
-          <h2 className="eyebrow"><Icon name="users" size={18} />第 2 步　選玩家人數</h2>
+          <h2 className="eyebrow"><Icon name="chats" size={18} />第 2 步　選遊玩方式</h2>
+          <div className="opts" role="group" aria-label="遊玩方式">
+            {MODES.map((m) => (
+              <button key={m.id} className="opt" aria-pressed={mode === m.id} onClick={() => setMode(m.id)}>
+                <span className="tick"><Icon name="check" size={16} /></span>
+                <span>{m.label}<span className="s">{m.hint}</span></span>
+              </button>
+            ))}
+          </div>
+        </section>
+
+        <section className="clay sec">
+          <h2 className="eyebrow"><Icon name="users" size={18} />第 3 步　選玩家人數</h2>
           <div className="opts" role="group" aria-label="玩家人數">
             {([1, 2, 3, 4] as const).map((n) => (
               <button key={n} className="opt" aria-pressed={count === n} onClick={() => setCount(n)}>
@@ -146,7 +167,7 @@ export function SetupScreen({ onPlay, onTeacher, onlineEnabled }: { onPlay: () =
         </section>
 
         <section className="clay sec">
-          <h2 className="eyebrow"><Icon name="self" size={18} />第 3 步　選角色、取名字</h2>
+          <h2 className="eyebrow"><Icon name="self" size={18} />第 4 步　選角色、取名字</h2>
           <div className="plist">
             {activePlayers.map((p, i) => (
               <div className="prow" key={i}>
@@ -201,9 +222,6 @@ export function SetupScreen({ onPlay, onTeacher, onlineEnabled }: { onPlay: () =
           r.setAttribute('data-theme', now === 'dark' ? 'light' : 'dark');
         }}>
           <Icon name="sun" size={20} /><span>切換深淺色</span>
-        </button>
-        <button className="tiny" aria-pressed={reduceMotion} onClick={toggleReduceMotion}>
-          <Icon name="motion" size={20} /><span>降低動態效果：{reduceMotion ? '開' : '關'}</span>
         </button>
       </div>
 

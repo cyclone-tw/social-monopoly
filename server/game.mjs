@@ -36,14 +36,15 @@ export function autoCheck(card) {
   return { accept: [...new Set(accept)], why: typeof card.check.why === 'string' ? card.check.why : '', wrong };
 }
 
-export function createGame(room, cards, random = Math.random, { mode = 'teacher', sessionId = '', deck = 'A', now = Date.now() } = {}) {
+export function createGame(room, cards, random = Math.random, { mode = 'teacher', sessionId = '', deck = 'A', now = Date.now(), turns = turnLimit } = {}) {
   if (room.status !== 'playing' || !room.players.length) fail('room_not_started');
   if (!MODES.includes(mode)) fail('invalid_mode');
+  if (!Number.isInteger(turns) || turns < 4 || turns > 40) fail('invalid_turns');
   if (!Array.isArray(cards) || themes.some((theme) => !cards.some((card) => card.themeId === theme))) fail('incomplete_deck');
   const short = themes[Math.floor(random() * themes.length)];
   const bag = shuffle(themes.flatMap((theme) => Array(theme === short ? 4 : 5).fill(theme)), random);
   return {
-    revision: 0, turnLimit, phase: 'roll', turn: 1, currentPlayer: 0, mode, deck, sessionId, startedAt: now,
+    revision: 0, turnLimit: turns, phase: 'roll', turn: 1, currentPlayer: 0, mode, deck, sessionId, startedAt: now,
     players: room.players.map(({ id, name }) => ({ id, name, position: 0, score: 0, stamps: [] })),
     layout: Array.from({ length: 28 }, (_, i) => corners.has(i) ? null : bag.pop()),
     cards: structuredClone(cards), piles: {}, recent: {}, openCard: null, hintLevel: 0, die: null, lastRoll: null,

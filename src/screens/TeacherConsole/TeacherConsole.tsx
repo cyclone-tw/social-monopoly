@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Icon } from '../../components/common/Icon';
 import { PinGate } from './PinGate';
 import { Overview } from './Overview';
@@ -9,7 +9,6 @@ import { ImportExport } from './ImportExport';
 import { LearningRecords } from './LearningRecords';
 import { DataMaintenance } from './DataMaintenance';
 import { loadConsoleSettings, saveConsoleSettings, sha256 } from '../../repositories/consoleRepo';
-import { loadSession } from '../../repositories/gameRepo';
 import type { DeckKey } from '../../domain/types';
 
 type ScreenId = 'overview' | 'list' | 'themes' | 'settings' | 'io' | 'records' | 'maintenance';
@@ -32,10 +31,8 @@ export function TeacherConsole({ onExit }: { onExit: () => void }) {
   const [activeDeckForList, setActiveDeckForList] = useState<DeckKey>(settings.activeDeckKey || 'A');
   const bump = () => setVersion((v) => v + 1);
 
-  const blockedByActiveGame = useMemo(() => loadSession() !== null, []);
-
   useEffect(() => {
-    if (settings.lastOpenedAt === '' && settings.pinHash === null && !blockedByActiveGame) {
+    if (settings.lastOpenedAt === '' && settings.pinHash === null) {
       (async () => {
         const hash = await sha256('0000');
         const next = { ...settings, pinHash: hash };
@@ -51,21 +48,6 @@ export function TeacherConsole({ onExit }: { onExit: () => void }) {
     saveConsoleSettings(next);
     setSettings(next);
   };
-
-  if (blockedByActiveGame) {
-    return (
-      <div className="teacher tc-pin-gate">
-        <div className="tc-pin-card">
-          <Icon name="stop" size={32} />
-          <h2 style={{ margin: '10px 0 4px', fontFamily: 'var(--display)' }}>遊戲進行中</h2>
-          <p style={{ color: 'var(--tc-muted)', fontSize: 13.5 }}>請先結束或放棄目前這一局，才能進入教師後台。</p>
-          <button className="tc-btn primary" style={{ marginTop: 12 }} onClick={onExit}>
-            <Icon name="home" size={16} />返回開始頁
-          </button>
-        </div>
-      </div>
-    );
-  }
 
   if (settings.pinHash && !unlocked) {
     return (

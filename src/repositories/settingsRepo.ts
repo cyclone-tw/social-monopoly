@@ -11,7 +11,7 @@ export function defaultGameConfig(): GameConfig {
     scaffoldLevels: 3,
     soundOn: true,
     cardFontSize: 28,
-    speechRate: 1.0,
+    speechRate: 0.9,
     reduceMotion: 'system',
     historyKeep: 50,
   };

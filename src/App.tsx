@@ -1,15 +1,15 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { useGameStore } from './store/gameStore';
 import { SetupScreen } from './screens/Setup/SetupScreen';
-import { GameScreen } from './screens/Game/GameScreen';
-import { ResultScreen } from './screens/Result/ResultScreen';
 import { TeacherConsole } from './screens/TeacherConsole/TeacherConsole';
+import { saveLocalGame } from './screens/Online/localRoom';
+import type { LocalGame } from './screens/Online/localRoom';
 
 const OnlineScreen = lazy(() => import('./screens/Online/OnlineScreen'));
+const LocalGameScreen = lazy(() => import('./screens/Online/LocalGameScreen'));
 const onlineEnabled = import.meta.env.MODE === 'worker';
 const query = new URLSearchParams(location.search);
 
-type View = 'setup' | 'game' | 'result' | 'teacher';
+type View = 'setup' | 'game' | 'teacher';
 
 export default function App() {
   if (onlineEnabled && (query.has('online') || query.has('room'))) {
@@ -18,13 +18,10 @@ export default function App() {
   return <LocalApp />;
 }
 
+/** 同一台裝置輪流玩：和跨裝置房間共用 3D 棋盤與規則（見 screens/Online/localRoom.ts）。 */
 function LocalApp() {
   const [view, setView] = useState<View>('setup');
-  const phase = useGameStore((s) => s.state?.phase);
-
-  useEffect(() => {
-    if (phase === 'GAME_OVER' && view === 'game') setView('result');
-  }, [phase, view]);
+  const [game, setGame] = useState<LocalGame | null>(null);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -39,13 +36,15 @@ function LocalApp() {
 
   return (
     <>
-      <div id="live" className="sr" role="status" aria-live="polite" aria-atomic="true">
-        {useGameStore((s) => s.live.msg)}
-      </div>
-      {view === 'setup' && <SetupScreen onlineEnabled={onlineEnabled} onPlay={() => setView('game')} onTeacher={() => setView('teacher')} />}
-      {view === 'game' && <GameScreen />}
-      {view === 'result' && (
-        <ResultScreen onPlayAgain={() => setView('game')} onHome={() => setView('setup')} />
+      {view === 'setup' && <SetupScreen onlineEnabled={onlineEnabled} onTeacher={() => setView('teacher')} onStart={(next) => {
+        saveLocalGame(next);
+        setGame(next);
+        setView('game');
+      }} />}
+      {view === 'game' && game && (
+        <Suspense fallback={<main aria-busy="true">正在載入棋盤……</main>}>
+          <LocalGameScreen key={game.game.sessionId} initial={game} onExit={() => setView('setup')} />
+        </Suspense>
       )}
       {view === 'teacher' && <TeacherConsole onExit={() => setView('setup')} />}
     </>

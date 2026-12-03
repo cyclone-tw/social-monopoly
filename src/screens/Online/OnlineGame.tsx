@@ -198,7 +198,7 @@ function GameView({ seat, snapshot, game, enabled, send, local }: Omit<Props, 't
         <p className="online-turn" role="status">
           <span className="online-dot" style={{ background: PAWN_COLORS[game.currentPlayer % PAWN_COLORS.length] }} aria-hidden="true" />
           {yourTurn && !shared ? '輪到你了！' : '輪到 ' + active.name}
-          {animation?.spin != null ? ' · 骰子滾動中…' : game.lastRoll && game.lastRoll.playerIndex === game.currentPlayer && game.phase !== 'roll'
+          {animation?.spin != null ? ' · 骰子滾動中…' : animation ? ' · 擲出 ' + die + ' 點' : game.lastRoll && game.lastRoll.playerIndex === game.currentPlayer && game.phase !== 'roll'
             ? ' · 擲出 ' + die + ' 點，走到第 ' + active.position + ' 格（' + tileName(active.position) + '）' : ''}
         </p>
       </div>
@@ -344,6 +344,7 @@ function TaskPanel({ game, isHost, shared, yourTurn, enabled, send, shakeKey }: 
   const themeName = useThemeName(game.deck);
   const thinkLeft = useCountdown(game.task?.thinkMs ?? 0);
   useStopSpeechOnChange(game.openCard ? `${game.turn}-${game.currentPlayer}-${game.openCard.card.id}` : null);
+  const zhuyin = useZhuyin();
   if (!game.openCard) return null;
   const { card, theme } = game.openCard;
   const choices = choicesOf(card);
@@ -355,7 +356,6 @@ function TaskPanel({ game, isHost, shared, yourTurn, enabled, send, shakeKey }: 
   const shaking = feedback && shakeKey === `${card.id}-${game.task?.attempt}`;
   const thinking = thinkLeft > 0;
   const verb = card.type === 'perform' ? '演練' : '分享';
-  const zhuyin = useZhuyin();
   const speech = () => speak([card.scenario, ...choices.map((choice, i) => letter(i) + '，' + choice)].join('。'), loadSettings().speechRate);
   const submitChoice = () => {
     if (selected === null) return;

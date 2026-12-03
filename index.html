@@ -15,14 +15,17 @@
       // 剛部署完的一兩分鐘，瀏覽器可能拿到舊首頁、指向已經換掉的程式檔。
       // 本站程式檔載入失敗時，稍等一下自動重新整理，最多試 4 次。
       (function () {
-        var key = 'social-monopoly.asset-retry';
+        var key = 'social-monopoly.asset-retry', pending = false;
         function retry() {
+          // 舊首頁通常一次有好幾個檔載不到：每次載入頁面只排一次重新整理
+          if (pending) return;
           var state = { n: 0, at: 0 };
           try { state = JSON.parse(sessionStorage.getItem(key) || '') || state; } catch (e) {}
           if (Date.now() - state.at > 180000) state.n = 0;
           if (state.n >= 4) return;
           state.n += 1; state.at = Date.now();
           try { sessionStorage.setItem(key, JSON.stringify(state)); } catch (e) { return; }
+          pending = true;
           setTimeout(function () { location.reload(); }, 1500 * state.n);
         }
         addEventListener('error', function (event) {

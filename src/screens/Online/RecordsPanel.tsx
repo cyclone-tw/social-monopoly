@@ -21,11 +21,16 @@ function toCsv(events: LearningEvent[]) {
   return '﻿' + [header, ...rows].map((row) => row.map(cell).join(',')).join('\r\n');
 }
 
-/** 教師端：本局學習紀錄，以及寫進老師試算表的狀態。 */
-export default function RecordsPanel({ seat, revision, open = false }: { seat: Seat; revision: number; open?: boolean }) {
-  const [records, setRecords] = useState<Records | null>(null);
+/**
+ * 教師端：本局學習紀錄，以及寫進老師試算表的狀態。
+ * 同一台裝置輪流玩時由外層直接給 local（紀錄存在這台裝置，不向伺服器讀）。
+ */
+export default function RecordsPanel({ seat, local, revision, open = false }: { seat?: Seat; local?: Records; revision: number; open?: boolean }) {
+  const [fetched, setRecords] = useState<Records | null>(null);
   const [error, setError] = useState('');
+  const records = local ?? fetched;
   useEffect(() => {
+    if (!seat) return;
     let cancelled = false;
     const load = () => getRecords(seat).then((data) => { if (!cancelled) { setRecords(data); setError(''); } })
       .catch((e: Error) => { if (!cancelled) setError(e.message); });
@@ -53,7 +58,8 @@ export default function RecordsPanel({ seat, revision, open = false }: { seat: S
 
   return <details className="online-panel online-records" open={open}>
     <summary><h2>學習紀錄（教師）</h2></summary>
-    <p className="online-muted" role="status">{!central ? '讀取中…' : !central.configured ? '未連接試算表，紀錄只保存在本房間 24 小時，請在結束前下載。'
+    <p className="online-muted" role="status">{local ? '紀錄存在這台裝置；本局結束後也會存進教師後台的「學習記錄」。需要時可下載 CSV。'
+      : !central ? '讀取中…' : !central.configured ? '未連接試算表，紀錄只保存在本房間 24 小時，請在結束前下載。'
       : central.sent === null ? '暫時查不到試算表的寫入狀態。'
       : `已寫入您的試算表${central.title ? '「' + central.title + '」' : ''} ${central.sent} 筆${central.pending || central.waiting ? `，待寫入 ${(central.pending || 0) + central.waiting} 筆（每 15 秒左右寫入一次）` : ''}。`}</p>
     {central?.paused && <p className="online-alert">{sheetMessage(central.paused)}</p>}

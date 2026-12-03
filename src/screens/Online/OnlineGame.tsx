@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { createContext, lazy, Suspense, useContext, useEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { SLOTS, themeNameFor } from '../../domain/themes.config';
 import type { ThemeId } from '../../domain/types';
@@ -10,19 +10,33 @@ import RecordsPanel from './RecordsPanel';
 import { sfx, setSoundEnabled, soundEnabled, unlockSound } from './sfx';
 import { useRollAnimation } from './useRollAnimation';
 import { canSpeak, speak, useStopSpeechOnChange } from '../../lib/speech';
+import { loadSettings } from '../../repositories/settingsRepo';
 import type { Seat, Snapshot, OnlineGame as Game, Outcome } from './roomClient';
+import type { ThemeNames } from './localRoom';
 
 const Board3D = lazy(() => import('./Board3D'));
 const THEME_COLORS: Record<ThemeId, string> = { S1: '#f8a65d', S2: '#5fc7a6', S3: '#6fa8f0', S4: '#e58ac4', S5: '#f2cf3f' };
 const tfOptions = ['適合', '不適合'];
 const choicesOf = (card: { type: string; options?: string[] }) => card.options?.length ? card.options : card.type === 'truefalse' ? tfOptions : [];
 
+/** 同一台裝置輪流玩時，外層提供的控制：上一步、結束本局與本局紀錄。 */
+export type LocalTools = { undo: ReactNode; bar: ReactNode; finish: ReactNode };
+
 type Props = {
-  seat: Seat;
+  seat?: Seat;
   snapshot: Snapshot;
   game: Game;
   enabled: boolean;
   send: (type: string, fields?: Record<string, unknown>) => void;
+  local?: LocalTools;
+  /** 自訂題庫的主題名稱；內建卷不用給。 */
+  themeNames?: ThemeNames;
+};
+
+const ThemeNamesContext = createContext<ThemeNames | undefined>(undefined);
+const useThemeName = (deck: string) => {
+  const names = useContext(ThemeNamesContext);
+  return (id: ThemeId) => themeNameFor(deck, id, names);
 };
 
 /** 依遊戲狀態變化觸發音效、撒花與 3D 特效；重新整理時不重播。 */
@@ -88,7 +102,11 @@ function useGameEffects(game: Game, animation: ReturnType<typeof useRollAnimatio
   return { burst, fx, shakeKey };
 }
 
-export default function OnlineGame({ seat, snapshot, game, enabled, send }: Props) {
+export default function OnlineGame({ themeNames, ...props }: Props) {
+  return <ThemeNamesContext.Provider value={themeNames}><GameView {...props} /></ThemeNamesContext.Provider>;
+}
+
+function GameView({ seat, snapshot, game, enabled, send, local }: Omit<Props, 'themeNames'>) {
   const [reduced, setReduced] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
   const [sound, setSound] = useState(soundEnabled);
   useEffect(() => {
@@ -110,7 +128,9 @@ export default function OnlineGame({ seat, snapshot, game, enabled, send }: Prop
   const { burst, fx, shakeKey } = useGameEffects(game, animation);
   const positions = game.players.map((p, i) => i === animation?.playerIndex ? animation.position : p.position);
   const active = game.players[game.currentPlayer];
-  const yourTurn = game.currentPlayer === snapshot.playerIndex;
+  const shared = Boolean(snapshot.local);
+  const yourTurn = shared || game.currentPlayer === snapshot.playerIndex;
+  const themeName = useThemeName(game.deck);
   const canAct = enabled && !animation;
   const die = game.lastRoll?.points ?? 1;
   const online = snapshot.room.players[game.currentPlayer]?.online;
@@ -129,13 +149,14 @@ export default function OnlineGame({ seat, snapshot, game, enabled, send }: Prop
             <span>{player.stamps.length} 枚印章 · {player.score} 分</span></li>)}
         </ul>
       </section>
-      {snapshot.isHost && <RecordsPanel seat={seat} revision={game.revision} open />}
+      {local ? local.finish : snapshot.isHost && seat && <RecordsPanel seat={seat} revision={game.revision} open />}
     </div>;
   }
 
-  const student = !snapshot.isHost;
+  // 學生端與同機遊玩都用全螢幕題目卡的版面；教師端題目在側欄。
+  const student = !snapshot.isHost || shared;
   const taskNode = game.openCard && !animation ? <TaskPanel key={game.openCard.card.id + ':' + game.lastRoll?.revision}
-    game={game} isHost={snapshot.isHost} yourTurn={yourTurn} enabled={canAct} send={send} shakeKey={shakeKey} /> : null;
+    game={game} isHost={snapshot.isHost} shared={shared} yourTurn={yourTurn} enabled={canAct} send={send} shakeKey={shakeKey} /> : null;
   const outcomeKey = game.outcome ? `${game.turn}-${game.outcome.playerIndex}-${game.outcome.cardId}` : '';
   const outcomeNode = game.phase === 'turn_end' && game.outcome ? <OutcomePanel key={outcomeKey} game={game} outcome={game.outcome}
     isHost={snapshot.isHost} enabled={canAct} send={send} shake={shakeKey === outcomeKey}
@@ -154,7 +175,7 @@ export default function OnlineGame({ seat, snapshot, game, enabled, send }: Prop
       </div>
       <p className="online-turn" role="status">
         <span className="online-dot" style={{ background: PAWN_COLORS[game.currentPlayer % PAWN_COLORS.length] }} aria-hidden="true" />
-        {yourTurn ? '輪到你了！' : '輪到 ' + active.name}
+        {yourTurn && !shared ? '輪到你了！' : '輪到 ' + active.name}
         {animation?.spin != null ? ' · 骰子滾動中…' : game.lastRoll && game.lastRoll.playerIndex === game.currentPlayer && game.phase !== 'roll'
           ? ' · 擲出 ' + die + ' 點' : ''}
       </p>
@@ -164,7 +185,7 @@ export default function OnlineGame({ seat, snapshot, game, enabled, send }: Prop
       </Suspense>
       <div className="online-row online-board-actions">
         <p>所在格 {animation ? Math.floor(animation.position) : active.position}
-          {!animation && (active.position === 0 ? ' · 起點' : activeTheme ? ' · ' + themeNameFor(game.deck, activeTheme) : ' · 自主挑戰')}
+          {!animation && (active.position === 0 ? ' · 起點' : activeTheme ? ' · ' + themeName(activeTheme) : ' · 自主挑戰')}
         </p>
         {game.phase === 'roll' && <button type="button" className={yourTurn && canAct ? 'online-roll online-glow' : 'online-roll'}
           disabled={!canAct || !yourTurn} onClick={() => send('roll')}>擲骰子</button>}
@@ -176,7 +197,7 @@ export default function OnlineGame({ seat, snapshot, game, enabled, send }: Prop
           {yourTurn ? <div className="online-actions">
             {SLOTS.filter(({ id }) => active.stamps.length === SLOTS.length || !active.stamps.includes(id)).map(({ id }) =>
               <button type="button" key={id} className="online-theme-pick" style={{ background: THEME_COLORS[id] }} disabled={!canAct}
-                onClick={() => send('choose', { theme: id })}>{themeNameFor(game.deck, id)}</button>)}
+                onClick={() => send('choose', { theme: id })}>{themeName(id)}</button>)}
           </div> : <p>等待 {active.name} 選擇主題。</p>}
         </div>
       )}
@@ -191,6 +212,7 @@ export default function OnlineGame({ seat, snapshot, game, enabled, send }: Prop
           <span>{p.score} 分</span>
         </li>)}
       </ul>}
+      {local?.bar}
     </section>
   );
 
@@ -199,7 +221,7 @@ export default function OnlineGame({ seat, snapshot, game, enabled, send }: Prop
       <Celebration burst={burst} reduced={reduced} />
       {board}
       {overlayOpen && <TaskOverlay key={game.turn + '-' + game.currentPlayer + '-' + game.lastRoll?.revision} origin={tileOrigin} reduced={reduced}>
-        {taskNode}{outcomeNode}
+        {taskNode}{outcomeNode}{local?.undo}
       </TaskOverlay>}
     </div>
   );
@@ -234,7 +256,7 @@ export default function OnlineGame({ seat, snapshot, game, enabled, send }: Prop
             }}>結束本局</button>
           </div>
         </section>
-        <RecordsPanel seat={seat} revision={game.revision} />
+        {seat && <RecordsPanel seat={seat} revision={game.revision} />}
       </aside>
     </div>
   );
@@ -267,10 +289,11 @@ function useCountdown(ms: number) {
   return left;
 }
 
-function TaskPanel({ game, isHost, yourTurn, enabled, send, shakeKey }: {
-  game: Game; isHost: boolean; yourTurn: boolean; enabled: boolean; send: Props['send']; shakeKey: string;
+function TaskPanel({ game, isHost, shared, yourTurn, enabled, send, shakeKey }: {
+  game: Game; isHost: boolean; shared: boolean; yourTurn: boolean; enabled: boolean; send: Props['send']; shakeKey: string;
 }) {
   const [selected, setSelected] = useState<number | null>(null);
+  const themeName = useThemeName(game.deck);
   const thinkLeft = useCountdown(game.task?.thinkMs ?? 0);
   useStopSpeechOnChange(game.openCard ? `${game.turn}-${game.currentPlayer}-${game.openCard.card.id}` : null);
   if (!game.openCard) return null;
@@ -284,7 +307,7 @@ function TaskPanel({ game, isHost, yourTurn, enabled, send, shakeKey }: {
   const shaking = feedback && shakeKey === `${card.id}-${game.task?.attempt}`;
   const thinking = thinkLeft > 0;
   const verb = card.type === 'perform' ? '演練' : '分享';
-  const speech = () => speak([card.scenario, ...choices].join('。'));
+  const speech = () => speak([card.scenario, ...choices].join('。'), loadSettings().speechRate);
   const submitChoice = () => {
     if (selected === null) return;
     send('submit', { option: selected });
@@ -294,7 +317,7 @@ function TaskPanel({ game, isHost, yourTurn, enabled, send, shakeKey }: {
   return (
     <section className={'online-panel online-task online-pop' + (shaking ? ' online-shake' : '')} style={{ borderTop: '8px solid ' + THEME_COLORS[theme] }}>
       <div className="online-row">
-        <h2>{themeNameFor(game.deck, theme)}</h2>
+        <h2>{themeName(theme)}</h2>
         {canSpeak() && <button type="button" className="online-secondary" onClick={speech}>朗讀題目</button>}
       </div>
       <div className={'online-task-body' + (card.image ? ' has-scene' : '')}>
@@ -351,7 +374,7 @@ function TaskPanel({ game, isHost, yourTurn, enabled, send, shakeKey }: {
         {card.correctCriteria && card.correctCriteria !== card.completionCriteria && <p>參考準則 · {card.correctCriteria}</p>}
         {card.autoCheck ? <p className="online-muted">這題由系統依正解立即回饋，作答後可補記觀察。</p>
           : selfMode ? <p className="online-muted">自主練習：學生自評完成後，可補記觀察。</p>
-          : !submitted ? <p>等待學生送出作答。</p> : <div className="online-actions">
+          : !submitted ? (shared ? null : <p>等待學生送出作答。</p>) : <div className="online-actions">
             <button type="button" disabled={!enabled} onClick={() => send('judge', { result: 'done' })}>完成任務</button>
             <button type="button" className="online-secondary" disabled={!enabled} onClick={() => send('judge', { result: 'hinted' })}>提示後完成</button>
             <button type="button" className="online-secondary" disabled={!enabled} onClick={() => send('judge', { result: 'retry' })}>再試一次</button>
@@ -369,6 +392,7 @@ function OutcomePanel({ game, outcome, isHost, enabled, send, shake, next }: {
   game: Game; outcome: Outcome; isHost: boolean; enabled: boolean; send: Props['send']; shake: boolean; next?: ReactNode;
 }) {
   const player = game.players[outcome.playerIndex];
+  const themeName = useThemeName(game.deck);
   const options = outcome.options;
   const success = outcome.kind === 'correct' || (outcome.kind === 'teacher' && outcome.result !== 'retry');
   const title = outcome.kind === 'correct' ? (outcome.attempts > 1 || outcome.hintLevel > 0 ? '答對了！越來越厲害！' : '答對了！太棒了！')
@@ -393,7 +417,7 @@ function OutcomePanel({ game, outcome, isHost, enabled, send, shake, next }: {
       {outcome.kind === 'practice' && <p className="online-muted">這是你自己回報完成的練習，老師可以再補充觀察。</p>}
       <p className="online-points">
         <span className="online-points-num">+{outcome.points} 分</span>
-        {outcome.stamp && <span className="online-stamp-earned" style={{ background: THEME_COLORS[outcome.theme] }}>獲得「{themeNameFor(game.deck, outcome.theme)}」印章</span>}
+        {outcome.stamp && <span className="online-stamp-earned" style={{ background: THEME_COLORS[outcome.theme] }}>獲得「{themeName(outcome.theme)}」印章</span>}
         {outcome.kind === 'revealed' && <span>練習參與分</span>}
       </p>
       {isHost && <div className="online-observe">

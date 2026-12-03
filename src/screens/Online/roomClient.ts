@@ -66,6 +66,8 @@ export type Snapshot = {
   isHost: boolean;
   hostOnline: boolean;
   playerIndex: number;
+  /** 同一台裝置輪流玩：每位玩家都在這台作答，教師帶領時老師也在這台判定。 */
+  local?: boolean;
 };
 
 export const roomPattern = /^[A-HJ-NP-Z2-9]{9}$/;
@@ -134,10 +136,13 @@ export const signOutTeacher = () => teacherRequest<{ loggedIn: false }>('/signou
 export const unlinkTeacher = () => teacherRequest<{ loggedIn: false; dropped?: number }>('/unlink', 'POST');
 export const newTeacherSheet = () => teacherRequest<TeacherAccount>('/new-sheet', 'POST');
 
+/** 錯誤代碼轉成給老師與學生看的說明。 */
+export const errorMessage = (code: string) => messages[code] || '連線未完成，請稍後再試。';
+
 export class RoomRequestError extends Error {
   code: string;
   constructor(code: string) {
-    super(messages[code] || '連線未完成，請稍後再試。');
+    super(errorMessage(code));
     this.code = code;
   }
 }

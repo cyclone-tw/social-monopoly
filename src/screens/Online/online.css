@@ -266,3 +266,7 @@
   border-radius:12px; border:1px solid #a7c7ba; background:#e3f3eb; color:#173f38; font-weight:750; text-decoration:none; }
 .online-page a.online-google { background:#176454; border-color:#176454; color:#fff; }
 .online-sheet ul { margin:0; padding-left:1.2em; display:grid; gap:6px; }
+
+/* 同一台輪流玩：棋盤下方的上一步、結束本局與本局紀錄；題目卡上的上一步。 */
+.online-local-bar { display:grid; gap:12px; margin-top:16px; }
+.online-local-undo { justify-content:flex-end; margin-top:12px; }

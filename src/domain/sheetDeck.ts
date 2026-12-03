@@ -12,6 +12,8 @@ export type SheetSet = {
   rowNumbers?: number[];
   /** 超過列數上限、沒讀進來的列數 */
   droppedRows?: number;
+  /** 沒讀進來的列從試算表第幾列開始；沒有就是這個套組最後一列的下一列 */
+  droppedFromRow?: number;
 };
 export type SheetBook = { title: string; sets: SheetSet[]; /** 超過套組數上限、沒讀進來的分頁數 */ droppedSets?: number };
 export type SheetIssue = { row: number; message: string };
@@ -157,7 +159,11 @@ export function splitSets(set: SheetSet): SheetSet[] {
   });
   if (!groups.size) return [set];
   const out: SheetSet[] = [...groups].map(([name, g]) => ({ name, headers: set.headers, rows: g.rows, rowNumbers: g.rowNumbers }));
-  if (set.droppedRows) out[out.length - 1].droppedRows = set.droppedRows;
+  // 截掉的是整份的後段，不屬於哪一組：掛在最後一組回報一次，列號用整份的截斷點
+  if (set.droppedRows) Object.assign(out[out.length - 1], {
+    droppedRows: set.droppedRows,
+    droppedFromRow: set.droppedFromRow ?? (set.rowNumbers?.at(-1) ?? set.rows.length + 1) + 1,
+  });
   return out;
 }
 
@@ -233,7 +239,7 @@ export function parseSheetSet(set: SheetSet, setIndex = 0): SheetDeck {
     });
   }
   if (set.droppedRows) {
-    const next = (set.rowNumbers?.at(-1) ?? set.rows.length + 1) + 1;
+    const next = set.droppedFromRow ?? (set.rowNumbers?.at(-1) ?? set.rows.length + 1) + 1;
     issues.push({ row: next, message: `題目太多，第 ${next} 列以後的 ${set.droppedRows} 列沒有讀進來，請分到另一份試算表。` });
   }
   const countsByTheme = Object.fromEntries(THEMES.map((t) => [t, cards.filter((c) => c.themeId === t).length])) as Record<ThemeId, number>;
@@ -246,11 +252,12 @@ export function parseSheetSet(set: SheetSet, setIndex = 0): SheetDeck {
   };
 }
 
-/** Google 試算表的網址：取出試算表 ID 與分頁編號（gid，沒寫就是第一個分頁 0）。 */
-export function sheetLink(url: string): { id: string; gid: string } | null {
+/** Google 試算表的網址：取出試算表 ID 與分頁編號（gid）。
+ * 沒寫 gid 就是 null：匯出時不帶 gid，Google 給排在最前面的分頁（2026-12-04 實測；gid=0 是最早建的分頁，不一定排第一）。 */
+export function sheetLink(url: string): { id: string; gid: string | null } | null {
   const m = url.trim().match(/^https:\/\/docs\.google\.com\/spreadsheets\/(?:u\/\d+\/)?d\/([\w-]{20,})(?:[/?#][^\s]*)?$/);
   if (!m) return null;
-  const gid = url.match(/[#?&]gid=(\d+)/)?.[1] ?? '0';
+  const gid = url.match(/[#?&]gid=(\d+)/)?.[1] ?? null;
   return { id: m[1], gid };
 }
 

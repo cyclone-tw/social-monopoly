@@ -29,7 +29,7 @@ export function saveSheetUrl(url: string) {
 const NOT_SHARED = '讀不到這個試算表。請在試算表按「共用」，把「一般存取權」改成「知道連結的任何人」（檢視者），再按一次讀取。';
 
 /** 抓一次，20 秒逾時（涵蓋讀完內容）。自己計時，不用 AbortSignal.timeout：Safari 16 以前沒有它。 */
-async function fetchText(url: string, unreachable: string): Promise<{ type: string; body: string }> {
+async function fetchText(url: string, unreachable: string, badRequest = unreachable): Promise<{ type: string; body: string }> {
   const controller = new AbortController();
   let timedOut = false;
   const timer = setTimeout(() => { timedOut = true; controller.abort(); }, 20_000);
@@ -41,7 +41,7 @@ async function fetchText(url: string, unreachable: string): Promise<{ type: stri
     } catch {
       throw new SheetError(timedOut ? 'Google 太久沒回應，請稍後再試一次。' : unreachable);
     }
-    if (!response.ok) throw new SheetError(response.status === 404 ? '找不到這個試算表，請確認網址有沒有貼完整。' : unreachable);
+    if (!response.ok) throw new SheetError(response.status === 404 ? '找不到這個試算表，請確認網址有沒有貼完整。' : response.status === 400 ? badRequest : unreachable);
     try {
       return { type: response.headers.get('content-type') || '', body: await response.text() };
     } catch {
@@ -57,12 +57,17 @@ export async function fetchSheetBook(url: string): Promise<SheetBook> {
   if (problem) throw new SheetError(problem);
   const link = sheetLink(url);
   if (link) {
-    const { type, body } = await fetchText(`https://docs.google.com/spreadsheets/d/${link.id}/export?format=csv&gid=${link.gid}`, NOT_SHARED);
+    // 有 gid 才帶；指定的分頁不存在時 Google 回 400（2026-12-04 實測）
+    const { type, body } = await fetchText(
+      `https://docs.google.com/spreadsheets/d/${link.id}/export?format=csv${link.gid ? `&gid=${link.gid}` : ''}`,
+      NOT_SHARED,
+      link.gid ? '找不到網址裡指定的分頁，可能已經刪掉了。請重新複製瀏覽器網址列的網址再貼一次。' : NOT_SHARED,
+    );
     // 沒開分享時 Google 可能回登入頁（HTML）而不是 CSV
     if (!/text\/csv|text\/plain/.test(type) || /^\s*<(!doctype|html)/i.test(body)) throw new SheetError(NOT_SHARED);
     const [headers = [], ...rows] = readCsv(body);
     const droppedRows = Math.max(0, rows.length - MAX_CSV_ROWS);
-    return { title: '', sets: [{ name: '我的題庫', headers, rows: rows.slice(0, MAX_CSV_ROWS), ...(droppedRows ? { droppedRows } : {}) }] };
+    return { title: '', sets: [{ name: '我的題庫', headers, rows: rows.slice(0, MAX_CSV_ROWS), ...(droppedRows ? { droppedRows, droppedFromRow: MAX_CSV_ROWS + 2 } : {}) }] };
   }
   const { body } = await fetchText(url.trim(), '讀不到這個 GAS 網址。請確認部署時「誰可以存取」選的是「所有人」，而且網路是通的。');
   let raw: unknown;

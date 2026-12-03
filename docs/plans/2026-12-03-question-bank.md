@@ -45,7 +45,7 @@
 ## 第二步的做法（已實作）
 
 - 老師的 GAS 殼：`public/gas/social-monopoly-sheet.gs`（`@OnlyCurrentDoc`，只讀這份試算表、不寫入）；回傳 `{ app: 'social-monopoly-sheet', v: 1, title, sets: [{ name, headers, rows }] }`。
-- 主要讀法：試算表設成知道連結的任何人可檢視，瀏覽器讀 `https://docs.google.com/spreadsheets/d/<ID>/export?format=csv&gid=<gid>`（`src/lib/sheetSource.ts`）。
+- 主要讀法：試算表設成知道連結的任何人可檢視，瀏覽器讀 `https://docs.google.com/spreadsheets/d/<ID>/export?format=csv`，網址有 `gid` 才加 `&gid=<gid>`（`src/lib/sheetSource.ts`）。2026-12-04 實測：不帶 gid 給排在最前面的分頁（不一定是 gid 0）；指定不存在的 gid 回 400。
 - 公開範本：Cyclone 個人帳號的「社交心任務 題庫範本」（ID 寫在 `src/lib/sheetSource.ts` 的 `TEMPLATE_SHEET_ID`），第一個分頁是 A 卷 40 題、第二個分頁是說明，知道連結的任何人可檢視；首頁按鈕連到它的 `/copy`。
 - 題目整理：`src/domain/sheetDeck.ts`（欄位對應、看不懂的列記下「第幾列：原因」、雲端硬碟分享連結轉成圖片網址）；讀取：`src/lib/sheetSource.ts`。
 - 說明頁 `public/sheet-guide.html`、範本 `public/templates/social-monopoly-sheet-template.csv`（由 `scripts/build-sheet-template.py` 從 A 卷產生）。

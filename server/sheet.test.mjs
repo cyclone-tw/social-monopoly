@@ -156,6 +156,7 @@ test('說明頁裡的程式和可下載的 .gs 檔一致', async () => {
 test('讀 CSV：引號裡的逗號、換行、雙引號，CRLF 與 BOM', () => {
   assert.deepEqual(readCsvLib('﻿主題,情境\r\n1,"有逗號,也有""引號"""\r\n2,"兩行\n文字"\r\n'), [['主題', '情境'], ['1', '有逗號,也有"引號"'], ['2', '兩行\n文字']]);
   assert.deepEqual(readCsvLib('a,b\nc,'), [['a', 'b'], ['c', '']]);
+  assert.deepEqual(readCsvLib('a,b\rc,d\r'), [['a', 'b'], ['c', 'd']], '只有 CR 的換行，結尾換行不多一列');
 });
 
 test('「套組」欄分組：照出現順序，空白歸到分頁名稱，錯誤訊息的列號是試算表上的列號', () => {
@@ -175,10 +176,23 @@ test('「套組」欄分組：照出現順序，空白歸到分頁名稱，錯�
 test('試算表網址：取出 ID 與分頁，發布到網路的網址會提醒改貼', () => {
   const id = '1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms';
   assert.deepEqual(sheetLink(`https://docs.google.com/spreadsheets/d/${id}/edit#gid=123`), { id, gid: '123' });
-  assert.deepEqual(sheetLink(`https://docs.google.com/spreadsheets/d/${id}/edit?usp=sharing`), { id, gid: '0' });
-  assert.deepEqual(sheetLink(`https://docs.google.com/spreadsheets/u/1/d/${id}`), { id, gid: '0' });
+  assert.deepEqual(sheetLink(`https://docs.google.com/spreadsheets/d/${id}/edit?usp=sharing`), { id, gid: null }, '沒寫分頁就不指定，讓 Google 給排第一的分頁');
+  assert.deepEqual(sheetLink(`https://docs.google.com/spreadsheets/u/1/d/${id}`), { id, gid: null });
   assert.equal(sheetLink('https://docs.google.com.evil.example/spreadsheets/d/' + id), null);
   assert.equal(sheetUrlProblem(`https://docs.google.com/spreadsheets/d/${id}/edit`), null);
   assert.match(sheetUrlProblem('https://docs.google.com/spreadsheets/d/e/2PACX-1vQabcdefghijklmnopqrstuvwxyz/pubhtml'), /發布到網路/);
   assert.match(sheetUrlProblem('https://example.com/sheet'), /docs\.google\.com/);
+});
+
+test('整份截斷：提示掛在最後一組一次，列號是整份的截斷點，不是那一組最後一列的下一列', () => {
+  const h = ['套組', ...headers];
+  const r = (set, fields) => [set, ...row(fields)];
+  const sets = splitSets({ name: '我的題庫', headers: h, droppedRows: 7, droppedFromRow: 1002, rows: [
+    r('午餐', { 主題: '1', 情境: '一' }), r('下課', { 主題: '2', 情境: '二' }), r('下課', { 主題: '3', 情境: '三' }),
+  ] });
+  assert.deepEqual(sets.map((x) => x.name), ['午餐', '下課']);
+  assert.equal(sets[0].droppedRows, undefined);
+  const last = parseSheetSet(sets[1]);
+  assert.match(last.issues.at(-1).message, /第 1002 列以後的 7 列沒有讀進來/);
+  assert.equal(last.issues.at(-1).row, 1002);
 });

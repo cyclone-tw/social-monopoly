@@ -319,10 +319,27 @@
 .online-page:has(.online-immersive) .online-leave {
   position:fixed; z-index:3; right:max(12px, env(safe-area-inset-right)); top:calc(max(12px, env(safe-area-inset-top)) + 52px); margin:0;
 }
+/* 手機直式：上方資訊列讓出右上角給「選單」（跨裝置房間是房號與「離開」）；底部列會隨分數與骰子長高，不放東西疊在它上面 */
+.vc-icon { display:none; }
 @media (max-width: 700px) {
-  .online-immersive .online-hud-top { max-width:calc(100% - 24px); }
-  .online-immersive .online-hud-menu { top:auto; bottom:calc(max(12px, env(safe-area-inset-bottom)) + 120px); }
-  .online-immersive .online-view-controls { top:auto; bottom:calc(max(12px, env(safe-area-inset-bottom)) + 120px); transform:none; right:auto; left:12px; }
+  .online-immersive .online-hud-top { max-width:calc(100% - 110px); }
+}
+/* 窄或矮的螢幕：視角按鈕改成右上角「選單」下方的 2×2 小圖示 */
+@media (max-width: 700px), (max-height: 520px) {
+  .online-immersive .online-view-controls {
+    top:calc(max(12px, env(safe-area-inset-top)) + 60px); transform:none;
+    display:grid; grid-template-columns:repeat(2, 44px); gap:6px;
+  }
+  .online-immersive .online-view-controls button { width:44px; min-width:44px; min-height:44px; padding:0; font-size:1.3rem; line-height:1; }
+  .online-immersive .vc-icon { display:inline; }
+  .online-immersive .vc-text { display:none; }
+  /* 跨裝置房間右上角還有房號與「離開」，視角按鈕再往下放 */
+  .online-page:has(.online-leave) .online-immersive .online-view-controls { top:calc(max(12px, env(safe-area-inset-top)) + 112px); }
+}
+/* 矮螢幕（手機橫放）：骰子縮小並排進底部列 */
+@media (max-height: 520px) and (min-width: 641px) {
+  .online-page .online-immersive .online-board-actions .online-dice-btn { --size:40px; position:static; transform:none; padding:0 4px; grid-auto-flow:column; align-items:center; gap:10px; }
+  .online-page .online-immersive .online-board-actions .online-dice-label { font-size:1rem; padding:6px 14px; }
 }
 
 /* ── 題目卡：朗讀小喇叭與注音 ── */

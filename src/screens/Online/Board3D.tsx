@@ -81,6 +81,11 @@ export default function Board3D({ layout, positions, active, die, spin, fx, redu
   const userZoomRef = useRef(userZoom);
   const options = useRef({ zoomable, showcase, onDieClick });
   options.current = { zoomable, showcase, onDieClick };
+  // 擲完骰或換人後不能再點骰子：滑鼠停在骰子上不動時，手指游標也要收回
+  const canClickDie = Boolean(onDieClick);
+  useEffect(() => {
+    if (!canClickDie && container.current) container.current.style.cursor = '';
+  }, [canClickDie]);
   const layoutKey = layout.map((theme) => theme || '-').join(',');
   const animalsRef = useRef(animals);
   animalsRef.current = animals;
@@ -618,7 +623,8 @@ export default function Board3D({ layout, positions, active, die, spin, fx, redu
     };
     const onDown = (event: PointerEvent) => {
       if (options.current.showcase) return;
-      press = pointers.size ? null : { x: event.clientX, y: event.clientY, moved: 0 };
+      // 只有主要按鍵（滑鼠左鍵、手指、筆）算點擊；右鍵、中鍵不擲骰
+      press = pointers.size || event.button !== 0 ? null : { x: event.clientX, y: event.clientY, moved: 0 };
       pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
       host.setPointerCapture?.(event.pointerId);
       pinch = spread();
@@ -693,10 +699,11 @@ export default function Board3D({ layout, positions, active, die, spin, fx, redu
         ))}
       </div>}
       {!fallback && !showcase && <div className="online-view-controls">
-        <button type="button" onClick={() => setAngle((current) => current - 0.45)}>向左轉</button>
-        <button type="button" disabled={userZoom <= MIN_ZOOM} onClick={() => setUserZoom((z) => clampZoom(z / 1.2))}>拉近</button>
-        <button type="button" disabled={userZoom >= MAX_ZOOM} onClick={() => setUserZoom((z) => clampZoom(z * 1.2))}>拉遠</button>
-        <button type="button" onClick={() => setAngle((current) => current + 0.45)}>向右轉</button>
+        {/* 窄螢幕只顯示符號（CSS 切換），按鈕名稱一律是中文 */}
+        <button type="button" aria-label="向左轉" onClick={() => setAngle((current) => current - 0.45)}><span className="vc-icon" aria-hidden="true">↺</span><span className="vc-text">向左轉</span></button>
+        <button type="button" aria-label="拉近" disabled={userZoom <= MIN_ZOOM} onClick={() => setUserZoom((z) => clampZoom(z / 1.2))}><span className="vc-icon" aria-hidden="true">＋</span><span className="vc-text">拉近</span></button>
+        <button type="button" aria-label="拉遠" disabled={userZoom >= MAX_ZOOM} onClick={() => setUserZoom((z) => clampZoom(z * 1.2))}><span className="vc-icon" aria-hidden="true">－</span><span className="vc-text">拉遠</span></button>
+        <button type="button" aria-label="向右轉" onClick={() => setAngle((current) => current + 0.45)}><span className="vc-icon" aria-hidden="true">↻</span><span className="vc-text">向右轉</span></button>
       </div>}
     </div>
   );

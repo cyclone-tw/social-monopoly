@@ -47,6 +47,20 @@ function SpeakButton({ text, label }: { text: string; label: string }) {
     onClick={() => speak(text, loadSettings().speechRate)}><Icon name="speaker" size={22} /></button>;
 }
 
+// 立體骰子按鈕的三個看得到的面：正面 5、上面 1、右面 3（3×3 格裡哪幾格有點）
+const DICE_FACES: Record<string, number[]> = { front: [0, 2, 4, 6, 8], top: [4], right: [0, 4, 8] };
+
+function DiceButton({ ready, disabled, onRoll }: { ready: boolean; disabled: boolean; onRoll: () => void }) {
+  return <button type="button" className={'online-dice-btn' + (ready ? ' ready' : '')} disabled={disabled} onClick={onRoll}>
+    <span className="online-dice-cube" aria-hidden="true">
+      {Object.entries(DICE_FACES).map(([face, pips]) => <span key={face} className={'online-dice-face ' + face}>
+        {Array.from({ length: 9 }, (_, i) => <i key={i} className={pips.includes(i) ? 'on' : undefined} />)}
+      </span>)}
+    </span>
+    <span className="online-dice-label">擲骰子</span>
+  </button>;
+}
+
 function ZhuyinToggle() {
   const on = useZhuyin();
   return <button type="button" className="online-secondary online-zhuyin-toggle" aria-pressed={on} onClick={() => setZhuyin(!on)}>
@@ -208,7 +222,8 @@ function GameView({ seat, snapshot, game, enabled, send, local, animals }: Omit<
       </div>
       <Suspense fallback={<p>正在載入棋盤……</p>}>
         <Board3D layout={game.layout} positions={positions} active={game.currentPlayer} die={die}
-          spin={animation?.spin ?? null} fx={fx} reduced={reduced} originRef={tileOrigin} zoomable={student} animals={pets} />
+          spin={animation?.spin ?? null} fx={fx} reduced={reduced} originRef={tileOrigin} zoomable={student} animals={pets}
+          onDieClick={game.phase === 'roll' && yourTurn && canAct ? () => send('roll') : undefined} />
       </Suspense>
       {/* 3D 棋盤是圖像，螢幕報讀改念這份文字版 */}
       <div className="sr">
@@ -232,8 +247,7 @@ function GameView({ seat, snapshot, game, enabled, send, local, animals }: Omit<
           <p>所在格 {animation ? Math.floor(animation.position) : active.position}
             {!animation && ' · ' + tileName(active.position)}
           </p>
-          {game.phase === 'roll' && <button type="button" className={yourTurn && canAct ? 'online-roll online-glow' : 'online-roll'}
-            disabled={!canAct || !yourTurn} onClick={() => send('roll')}>擲骰子</button>}
+          {game.phase === 'roll' && <DiceButton ready={yourTurn && canAct} disabled={!canAct || !yourTurn} onRoll={() => send('roll')} />}
           {game.phase === 'turn_end' && !student && <button type="button" disabled={!canAct} onClick={() => send('next')}>換下一位</button>}
         </div>
       </div>

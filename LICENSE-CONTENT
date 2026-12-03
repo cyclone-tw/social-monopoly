@@ -1,7 +1,7 @@
-社交心任務的題目與情境圖（src/data/deckA.json、src/data/deckB.json、public/scenes/）
+社交心任務的題目與插圖（src/data/deckA.json、src/data/deckB.json、public/scenes/、src/assets/bg-cats.jpg）
 © 2026 Cyclone，以 CC BY-NC-SA 4.0 授權。程式碼另以 AGPL-3.0 授權，見 LICENSE。
 
-Quiz content and scene images of 社交心任務 (src/data/deckA.json, src/data/deckB.json, public/scenes/)
+Quiz content and illustrations of 社交心任務 (src/data/deckA.json, src/data/deckB.json, public/scenes/, src/assets/bg-cats.jpg)
 © 2026 Cyclone, licensed under CC BY-NC-SA 4.0. The source code is licensed under AGPL-3.0; see LICENSE.
 
 =======================================================================

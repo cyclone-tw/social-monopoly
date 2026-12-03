@@ -60,12 +60,12 @@ wrangler dev
 
 | 部分 | 範圍 | 授權 |
 | --- | --- | --- |
-| 程式 | 程式碼、版面、文件（題目與情境圖以外的全部） | [GNU AGPL-3.0](LICENSE) 或更新版本 |
-| 教學內容 | 題目 `src/data/deckA.json`、`src/data/deckB.json`，情境圖 `public/scenes/` | [CC BY-NC-SA 4.0](LICENSE-CONTENT)（姓名標示－非商業性－相同方式分享） |
+| 程式 | 程式碼、版面、文件（題目與插圖以外的全部） | [GNU AGPL-3.0](LICENSE) 或更新版本 |
+| 教學內容與插圖 | 題目 `src/data/deckA.json`、`src/data/deckB.json`，情境圖 `public/scenes/`，背景圖 `src/assets/bg-cats.jpg` | [CC BY-NC-SA 4.0](LICENSE-CONTENT)（姓名標示－非商業性－相同方式分享） |
 
 - 可以：免費使用、fork、修改，拿去自己的班級或學校用。
 - 程式（AGPL）：改過的程式只要公開分享，或架成網站讓別人使用，就要用 AGPL 公開完整原始碼，並保留原作者署名。
-- 題目與情境圖（CC BY-NC-SA）：要署名 Cyclone、附上本 repo 連結並說明改了什麼；不能用於營利，例如收費課程、販售或付費服務；改過的內容公開時用同樣授權。
+- 題目與插圖（CC BY-NC-SA）：要署名 Cyclone、附上本 repo 連結並說明改了什麼；不能用於營利，例如收費課程、販售或付費服務；改過的內容公開時用同樣授權。
 - 自己架站時，請保留網站上指向原始碼的連結（隱私權政策頁的「原始碼與授權」）。
 
 React、three.js、zustand 等第三方套件維持各自的授權（MIT）。想做授權範圍以外的使用，請先聯絡作者。

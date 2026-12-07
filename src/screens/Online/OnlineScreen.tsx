@@ -3,6 +3,8 @@ import type { FormEvent } from 'react';
 import OnlineGame from './OnlineGame';
 import QrCode from './QrCode';
 import GoogleAccount from './GoogleAccount';
+import { PetPicker } from '../../components/PetPicker';
+import { PET_NAME, petFor, petIcon, seatPet } from '../../domain/pets';
 import { getRoster, post, readSeat, roomPattern, saveSeat, sheetMessage } from './roomClient';
 import type { Seat, Snapshot } from './roomClient';
 import { useRoom } from './useRoom';
@@ -30,13 +32,21 @@ export default function OnlineScreen() {
   // 老師有設定名單時，學生點選代號；undefined＝還不知道，null＝自由填寫。
   const [roster, setRoster] = useState<string[] | null | undefined>(undefined);
   const [rosterTick, setRosterTick] = useState(0);
+  // 學生自己選的 3D 動物；別人選走的不能選。沒選就由伺服器配一隻。
+  const [pet, setPet] = useState('');
+  const [takenPets, setTakenPets] = useState<string[]>([]);
   const normalizedCode = code.replace(/[\s-]/g, '').toUpperCase();
   const validCode = roomPattern.test(normalizedCode);
 
   useEffect(() => {
     if (seat || !validCode) return;
     let cancelled = false;
-    getRoster(normalizedCode).then((list) => { if (!cancelled) setRoster(list); }).catch(() => { if (!cancelled) setRoster(null); });
+    getRoster(normalizedCode).then(({ roster: list, pets }) => {
+      if (cancelled) return;
+      setRoster(list);
+      setTakenPets(pets);
+      setPet((current) => (pets.includes(current) ? '' : current));
+    }).catch(() => { if (!cancelled) { setRoster(null); setTakenPets([]); } });
     return () => { cancelled = true; };
   }, [seat, validCode, normalizedCode, rosterTick]);
   const rosterList = validCode ? roster : undefined;
@@ -59,12 +69,13 @@ export default function OnlineScreen() {
     setError('');
     setPending(true);
     try {
-      const response = await post<{ roomCode?: string; token: string }>(create ? '' : '/' + normalizedCode + '/join', create ? {} : { name: alias });
+      const response = await post<{ roomCode?: string; token: string }>(create ? '' : '/' + normalizedCode + '/join', create ? {} : { name: alias, ...(pet ? { pet } : {}) });
       selectSeat({ code: response.roomCode || normalizedCode, token: response.token });
     } catch (error) {
       setError((error as Error).message);
-      // 代號剛被別人選走時，重新列出還能選的代號。
-      if (rosterList) { setAlias(''); setRosterTick((n) => n + 1); }
+      // 代號或動物剛被別人選走時，重新查一次還能選的。
+      if (rosterList) setAlias('');
+      if (!create && validCode) setRosterTick((n) => n + 1);
     }
     finally { setPending(false); }
   }
@@ -104,6 +115,11 @@ export default function OnlineScreen() {
                   value={alias} onChange={(e) => setAlias(e.target.value)} />
                 <p className="online-muted">請用代號，不要填真實姓名。作答紀錄會以代號保存給老師查看。</p>
               </>}
+            {validCode && <fieldset className="online-fieldset">
+              <legend>選一隻動物當你的棋子</legend>
+              <PetPicker who="你" value={pet} taken={takenPets} onChange={setPet} />
+              {!pet && <p className="online-muted">不選也可以，加入時會配一隻給你。</p>}
+            </fieldset>}
             <button type="submit" disabled={pending || (!!rosterList && !rosterList.includes(alias))}>加入房間</button>
           </form>
           {!invited() && <section className="online-panel"><form onSubmit={(e) => void enter(e, true)}>
@@ -178,7 +194,8 @@ function RoomScreen({ seat, forget }: { seat: Seat; forget: () => void }) {
           <h2>{snapshot ? '已加入 ' + snapshot.room.players.length + ' / ' + snapshot.room.playerLimit + ' 人' : '讀取房間中'}</h2>
           {!!snapshot?.room.players.length && <ul className="online-players">
             {snapshot.room.players.map((p, index) => <li key={p.name}>
-              <strong>{p.name}</strong><span>{p.online ? '已連線' : '離線'}</span>
+              <img className="online-pet" src={petIcon(petFor(p.pet) ?? seatPet(index))} alt="" width={32} height={32} />
+              <strong>{p.name}<span className="sr">（{PET_NAME[petFor(p.pet) ?? seatPet(index)]}）</span></strong><span>{p.online ? '已連線' : '離線'}</span>
               {snapshot.isHost && !p.online && <button type="button" className="online-secondary" disabled={!online || pending}
                 aria-label={'移除 ' + p.name} onClick={() => void act('remove', { index, revision: snapshot.room.revision })}>移除</button>}
             </li>)}

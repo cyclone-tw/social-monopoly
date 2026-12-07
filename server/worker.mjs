@@ -1,4 +1,4 @@
-import { createRoom, joinRoom, removePlayer, startRoom, publicRoom, setRoster, openSeats, RoomError } from './room.mjs';
+import { createRoom, joinRoom, removePlayer, startRoom, publicRoom, setRoster, openSeats, takenPets, RoomError } from './room.mjs';
 import { createGame, gameCommand, publicGame, MODES } from './game.mjs';
 import { authRoute, teacherSession } from './auth.mjs';
 export { Teacher } from './teacher.mjs';
@@ -139,7 +139,7 @@ export class Room {
     return this.ctx.blockConcurrencyWhile(async () => {
       try { return await this.handle(request, action, body, sheetResult); } catch (error) {
         if (error instanceof RoomError) {
-          const status = { already_exists: 409, stale_revision: 409, host_only: 403, not_your_turn: 403, not_in_roster: 403 };
+          const status = { already_exists: 409, stale_revision: 409, pet_taken: 409, host_only: 403, not_your_turn: 403, not_in_roster: 403 };
           return failure(error.code, status[error.code] || 400);
         }
         console.error('room_operation_failed', action);
@@ -182,13 +182,16 @@ export class Room {
 
     if (action === 'join') {
       const playerToken = token();
-      saved.room = joinRoom(saved.room, { playerId: playerToken, name: body.name });
+      saved.room = joinRoom(saved.room, { playerId: playerToken, name: body.name, pet: body.pet });
       await this.ctx.storage.put('room', saved);
       this.broadcast(saved);
       return reply({ token: playerToken }, 201);
     }
     if (action === 'live') return this.connect(request, saved);
-    if (action === 'roster') return reply({ roster: saved.room.status === 'waiting' ? openSeats(saved.room) : null });
+    if (action === 'roster') {
+      const waiting = saved.room.status === 'waiting';
+      return reply({ roster: waiting ? openSeats(saved.room) : null, pets: waiting ? takenPets(saved.room) : [] });
+    }
     const key = action === 'stats' || action === 'records' ? request.headers.get('Authorization')?.match(/^Bearer (\S+)$/)?.[1] : body.token;
     const role = roleOf(saved, key);
     if (!role) return failure('unauthorized', 401);

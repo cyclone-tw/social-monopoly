@@ -2,6 +2,12 @@
 export const DEFAULT_PLAYER_LIMIT = 10;
 const MAX_CONFIGURABLE_PLAYERS = 50;
 
+/** 3D 動物棋子的代號（和 src/domain/pets.ts 的 24 隻相同，測試會核對）。 */
+export const PETS = ['cat', 'dog', 'bunny', 'parrot', 'pig', 'cow', 'chick', 'hog', 'fox', 'deer', 'beaver', 'monkey',
+  'lion', 'tiger', 'giraffe', 'elephant', 'penguin', 'polar', 'crab', 'fish', 'panda', 'koala', 'bee', 'caterpillar'];
+/** 沒選動物時依加入順序配，先配這幾隻好認的，再依序配其餘的。 */
+const SEAT_PETS = ['dog', 'cat', 'bunny', 'panda', 'fox', 'penguin', 'lion', 'chick', 'koala', 'pig', 'tiger', 'monkey'];
+
 export class RoomError extends Error {
   constructor(code) { super(code); this.code = code; }
 }
@@ -12,7 +18,7 @@ export function createRoom({ hostId, playerLimit = DEFAULT_PLAYER_LIMIT, now = D
   return { hostId, playerLimit, players: [], status: 'waiting', revision: 0, createdAt: now };
 }
 
-export function joinRoom(room, { playerId, name }) {
+export function joinRoom(room, { playerId, name, pet }) {
   if (typeof playerId !== 'string' || !playerId) throw new RoomError('invalid_player');
   const existing = room.players.find((player) => player.id === playerId);
   if (existing) return room;
@@ -22,7 +28,21 @@ export function joinRoom(room, { playerId, name }) {
   if (room.roster && !room.roster.includes(trimmed)) throw new RoomError('not_in_roster');
   if (room.players.length >= room.playerLimit) throw new RoomError('room_full');
   if (room.players.some((player) => player.name === trimmed)) throw new RoomError('duplicate_name');
-  return { ...room, revision: room.revision + 1, players: [...room.players, { id: playerId, name: trimmed }] };
+  // 同一間房每隻動物只給一個人；沒選就配一隻還沒人用的。
+  const taken = takenPets(room);
+  let chosen;
+  if (pet === undefined || pet === null || pet === '') chosen = [...SEAT_PETS, ...PETS].find((id) => !taken.includes(id));
+  else {
+    if (!PETS.includes(pet)) throw new RoomError('invalid_pet');
+    if (taken.includes(pet)) throw new RoomError('pet_taken');
+    chosen = pet;
+  }
+  return { ...room, revision: room.revision + 1, players: [...room.players, { id: playerId, name: trimmed, ...(chosen ? { pet: chosen } : {}) }] };
+}
+
+/** 房間裡已經有人選的動物。 */
+export function takenPets(room) {
+  return room.players.map((player) => player.pet).filter(Boolean);
 }
 
 export function startRoom(room, actorId) {
@@ -56,7 +76,7 @@ export function openSeats(room) {
 
 export function publicRoom(room) {
   return {
-    playerLimit: room.playerLimit, players: room.players.map(({ name }) => ({ name })), status: room.status, revision: room.revision,
+    playerLimit: room.playerLimit, players: room.players.map(({ name, pet }) => ({ name, ...(pet ? { pet } : {}) })), status: room.status, revision: room.revision,
     roster: room.roster ?? null,
   };
 }

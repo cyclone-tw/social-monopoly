@@ -99,7 +99,7 @@ test('超過上限的分頁與列會說清楚沒讀進來；老師寫的編號�
   assert.equal(long.sets[0].droppedRows, 5);
   const deck = parseSheetSet(long.sets[0]);
   assert.equal(deck.cards.length, 300);
-  assert.match(deck.issues.at(-1).message, /第 302 列以後的 5 列沒有讀進來/);
+  assert.match(deck.issues.at(-1).message, /第 302 列以後的 5 列沒有讀進來，請分到另一個分頁。/);
   const ids = parseSheetSet({ name: '編號', headers, rows: [row({ 編號: 'R3', 主題: '1', 情境: '一' }), row({ 主題: '1', 情境: '二' }), row({ 編號: 'R3', 主題: '1', 情境: '三' })] });
   assert.equal(new Set(ids.cards.map((c) => c.id)).size, 3);
 });
@@ -193,6 +193,17 @@ test('整份截斷：提示掛在最後一組一次，列號是整份的截斷�
   assert.deepEqual(sets.map((x) => x.name), ['午餐', '下課']);
   assert.equal(sets[0].droppedRows, undefined);
   const last = parseSheetSet(sets[1]);
-  assert.match(last.issues.at(-1).message, /第 1002 列以後的 7 列沒有讀進來/);
+  assert.match(last.issues.at(-1).message, /第 1002 列以後的 7 列沒有讀進來，請分到另一份試算表。/);
   assert.equal(last.issues.at(-1).row, 1002);
+});
+
+test('瀏覽器端程式不用 AbortSignal.timeout（Safari 16 以前沒有，舊 iPad 會直接出錯）', async () => {
+  const { readdir, readFile } = await import('node:fs/promises');
+  const files = (await readdir(new URL('../src', import.meta.url), { recursive: true })).filter((f) => /\.(ts|tsx)$/.test(f));
+  const hits = [];
+  for (const f of files) {
+    const text = await readFile(new URL('../src/' + f, import.meta.url), 'utf8');
+    if (/AbortSignal\.timeout\(/.test(text)) hits.push(f);
+  }
+  assert.deepEqual(hits, []);
 });

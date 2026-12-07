@@ -240,7 +240,9 @@ export function parseSheetSet(set: SheetSet, setIndex = 0): SheetDeck {
   }
   if (set.droppedRows) {
     const next = set.droppedFromRow ?? (set.rowNumbers?.at(-1) ?? set.rows.length + 1) + 1;
-    issues.push({ row: next, message: `題目太多，第 ${next} 列以後的 ${set.droppedRows} 列沒有讀進來，請分到另一份試算表。` });
+    // 直接讀試算表時只讀一個分頁（最多 1000 列）；GAS 每個分頁各自最多 300 列。
+    const where = set.droppedFromRow ? '另一份試算表' : '另一個分頁';
+    issues.push({ row: next, message: `題目太多，第 ${next} 列以後的 ${set.droppedRows} 列沒有讀進來，請分到${where}。` });
   }
   const countsByTheme = Object.fromEntries(THEMES.map((t) => [t, cards.filter((c) => c.themeId === t).length])) as Record<ThemeId, number>;
   const useB = deckB > deckA;

@@ -49,6 +49,9 @@ const MODES: { id: Mode; label: string; hint: string }[] = [
   { id: 'self', label: '自主練習', hint: '有正解的題目立即回饋；分享、演練題由學生自評完成。' },
 ];
 
+/** 有主題不到 4 題：抽題會避開最近 3 題，少於 4 題時同一題很快又會出現。 */
+const fewCards = (counts: Record<string, number>) => Object.values(counts).some((n) => n < 4);
+
 export function SetupScreen({ onStart, onlineEnabled }: { onStart: (game: LocalGame) => void; onlineEnabled?: boolean }) {
   const decks = useMemo(() => listAllDecks(), []);
   const [saved, setSaved] = useState(loadLocalGame);
@@ -146,8 +149,11 @@ export function SetupScreen({ onStart, onlineEnabled }: { onStart: (game: LocalG
     }
   };
 
+  const savedDone = saved?.game.phase === 'finished';
   const abandon = () => {
-    if (!window.confirm('放棄這局後無法接續，這局的作答紀錄也會一起清掉（需要的話請先接著玩，從選單下載 CSV）。確定要放棄嗎？')) return;
+    if (!window.confirm(savedDone
+      ? '清掉後就看不到這局的成果和作答紀錄了（需要的話請先打開成果，下載 CSV）。確定要清掉嗎？'
+      : '放棄這局後無法接續，這局的作答紀錄也會一起清掉（需要的話請先接著玩，從選單下載 CSV）。確定要放棄嗎？')) return;
     saveLocalGame(null);
     setSaved(null);
   };
@@ -171,9 +177,9 @@ export function SetupScreen({ onStart, onlineEnabled }: { onStart: (game: LocalG
             {saved && <div className="home-resume">
               <button type="button" className="home-cta primary" onClick={() => onStart(saved)}>
                 <Icon name="play" size={24} />
-                <span>繼續上一局<small>第 {saved.game.turn} 回合 · {saved.players.map((p) => p.name).join('、')}</small></span>
+                <span>{savedDone ? '查看上一局成果' : '繼續上一局'}<small>{savedDone ? '已結束' : `第 ${saved.game.turn} 回合`} · {saved.players.map((p) => p.name).join('、')}</small></span>
               </button>
-              <button type="button" className="home-link" onClick={abandon}>放棄這局</button>
+              <button type="button" className="home-link" onClick={abandon}>{savedDone ? '清掉這局' : '放棄這局'}</button>
             </div>}
             <a className={'home-cta' + (saved ? '' : ' primary')} href="#local-setup">
               <Icon name="users" size={24} /><span>同一台輪流玩<small>1～4 人，輪流用這台作答</small></span>
@@ -206,7 +212,7 @@ export function SetupScreen({ onStart, onlineEnabled }: { onStart: (game: LocalG
                   placeholder="https://docs.google.com/spreadsheets/d/……" onChange={(event) => setSheetUrl(event.target.value)} />
                 <button type="submit" className="btn" disabled={sheetState.loading}>{sheetState.loading ? '讀取中…' : sheetCurrent ? '重新讀取' : '讀取'}</button>
               </div>
-              <p className="sheet-help">欄位怎麼填、圖片怎麼放，看 <a href={import.meta.env.BASE_URL + 'sheet-guide.html'} target="_blank" rel="noopener">題庫說明</a>。題目由瀏覽器直接向 Google 讀取；網址只記在這台裝置。</p>
+              <p className="sheet-help">欄位怎麼填、圖片怎麼放，看 <a href={import.meta.env.BASE_URL + 'sheet-guide.html'} target="_blank" rel="noopener">題庫說明</a>。已經用 Apps Script（GAS）做題庫的老師，也可以貼結尾是 <code>/exec</code> 的網址。題目由瀏覽器直接向 Google 讀取；網址只記在這台裝置。</p>
             </form>
             <p role="status" className={sheetState.error ? 'sheet-error' : 'sheet-status'}>
               {sheetState.error || (sheet && !sheetCurrent && !sheetState.loading ? '網址改過了，按「讀取」讀這個網址的題庫。'
@@ -218,7 +224,7 @@ export function SetupScreen({ onStart, onlineEnabled }: { onStart: (game: LocalG
                   <span className="tick"><Icon name="check" size={16} /></span>
                   <span>
                     {d.name}
-                    <span className="s">{d.cards.length} 題{d.contributors.length ? `・${d.contributors.slice(0, 3).join('、')}${d.contributors.length > 3 ? ' 等' : ''}分享` : ''}{!d.playable && '・⚠ 有主題還沒有題目'}</span>
+                    <span className="s">{d.cards.length} 題{d.contributors.length ? `・${d.contributors.slice(0, 3).join('、')}${d.contributors.length > 3 ? ' 等' : ''}分享` : ''}{!d.playable ? '・⚠ 有主題還沒有題目' : fewCards(d.countsByTheme) ? '・題目較少，同一題會常出現' : ''}</span>
                   </span>
                 </button>
               ))}

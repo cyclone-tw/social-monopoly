@@ -19,8 +19,9 @@ export default function LocalGameScreen({ initial, onExit }: { initial: LocalGam
   const snapshot = useMemo(() => localSnapshot(saved), [saved]);
   const finished = saved.game.phase === 'finished';
 
-  // 進行中的局存起來（可接續）；結束後清掉。紀錄不另外保存，結算畫面請老師下載 CSV。
-  useEffect(() => { saveLocalGame(finished ? null : saved); }, [saved, finished]);
+  // 每一步都存在這台裝置：進行中可接續；結束後成果也留著，重新整理或回首頁還看得到，
+  // 直到開新的一局或在首頁按「清掉這局」。
+  useEffect(() => { saveLocalGame(saved); }, [saved]);
 
   function send(type: string, fields: Record<string, unknown> = {}) {
     try {

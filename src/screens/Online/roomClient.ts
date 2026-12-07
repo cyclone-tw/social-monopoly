@@ -20,7 +20,7 @@ export type OnlineGame = {
   turn: number;
   turnLimit: number;
   currentPlayer: number;
-  players: { name: string; position: number; score: number; stamps: ThemeId[] }[];
+  players: { name: string; pet?: string; position: number; score: number; stamps: ThemeId[] }[];
   layout: (ThemeId | null)[];
   openCard: {
     theme: ThemeId;
@@ -58,7 +58,7 @@ export type SheetStatus = {
   error: string | null; at: string;
 };
 export type Snapshot = {
-  room: { playerLimit: number; players: { name: string; online: boolean }[]; revision: number; roster: string[] | null };
+  room: { playerLimit: number; players: { name: string; pet?: string; online: boolean }[]; revision: number; roster: string[] | null };
   game: OnlineGame | null;
   sheet?: SheetStatus | null;
   /** 只給教師：這間房是不是用 Google 登入後開的（紀錄寫進老師的試算表）。 */
@@ -78,6 +78,8 @@ const messages: Record<string, string> = {
   game_started: '這局已經開始，請老師另開新房間。',
   empty_room: '至少要有一位學生加入才能開始。',
   duplicate_name: '這個代號已有玩家使用，請換一個。',
+  pet_taken: '這隻動物剛被別人選走了，請換一隻。',
+  invalid_pet: '請選一隻動物。',
   invalid_name: '請填寫 1 到 8 個字的代號。',
   unauthorized: '這個席位已失效，請回到房間入口。',
   stale_revision: '房間狀態剛更新，請確認畫面後再操作。',
@@ -185,11 +187,12 @@ export async function post<T>(path: string, body: Record<string, unknown>, timeo
 }
 
 /** 加入頁：老師設定名單時，列出還沒人用的代號；沒有名單回傳 null。 */
-export async function getRoster(code: string): Promise<string[] | null> {
+/** 加入前查房間：老師的代號名單（沒設定是 null）與已經被選走的動物。 */
+export async function getRoster(code: string): Promise<{ roster: string[] | null; pets: string[] }> {
   const response = await fetch('/api/rooms/' + code + '/roster', { signal: timeoutSignal(8000) });
   const data = await response.json().catch(() => null);
   if (!response.ok || !data) throw new RoomRequestError(data?.error || 'network');
-  return data.roster ?? null;
+  return { roster: data.roster ?? null, pets: Array.isArray(data.pets) ? data.pets.filter((p: unknown) => typeof p === 'string') : [] };
 }
 
 export async function getRecords(seat: Seat): Promise<Records> {

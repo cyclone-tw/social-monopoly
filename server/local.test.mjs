@@ -56,3 +56,8 @@ test('自主練習：這台不顯示老師判定；名字不合格或題庫缺�
   assert.throws(() => startLocalGame({ players: [{ name: '', avatarId: 'cat' }], deckKey: 'A', deckTitle: '', mode: 'self', cards: deckA }), { code: 'invalid_name' });
   assert.throws(() => startLocalGame({ players, deckKey: 'A', deckTitle: '', mode: 'self', cards: deckA.filter((c) => c.themeId !== 'S3') }), { code: 'incomplete_deck' });
 });
+
+test('同一台輪流玩：設定頁選的動物記進遊戲（舊代號換成對應的動物）', () => {
+  const game = startLocalGame({ players: [{ name: '小樹', avatarId: 'fox' }, { name: '星星', avatarId: 'rabbit' }], deckKey: 'A', deckTitle: 'A 卷', mode: 'self', cards: deckA });
+  assert.deepEqual(game.game.players.map((p) => p.pet), ['fox', 'bunny']);
+});

@@ -1,7 +1,8 @@
 import { Component, lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Icon } from '../../components/common/Icon';
-import { DEFAULT_PETS, PET_GROUPS, PET_NAME, petGroupOf, petIcon } from '../../domain/pets';
+import { DEFAULT_PETS } from '../../domain/pets';
+import { PetPicker } from '../../components/PetPicker';
 import { SLOTS, SLOT_ICON } from '../../domain/themes.config';
 import { listAllDecks, getDeckCards, getDeckTitle, getThemeNamesForDeck } from '../../domain/deckRegistry';
 import type { BuiltinDeck } from '../../domain/deckRegistry';
@@ -69,8 +70,6 @@ export function SetupScreen({ onStart, onlineEnabled }: { onStart: (game: LocalG
   const [players, setPlayers] = useState<PlayerCfg[]>(
     DEFAULT_PETS.map((a) => ({ name: '', avatarId: a })),
   );
-  // 每位玩家選角色時正在看的動物分類
-  const [groups, setGroups] = useState(() => DEFAULT_PETS.map(petGroupOf));
   const [warn, setWarn] = useState('');
   const reducedMotion = useReducedMotion();
 
@@ -321,34 +320,7 @@ export function SetupScreen({ onStart, onlineEnabled }: { onStart: (game: LocalG
                       onChange={(e) => setName(i, e.target.value)}
                     />
                   </label>
-                  <div className="pet-picker">
-                    <div className="pet-tabs" role="group" aria-label={`玩家 ${i + 1} 的動物分類`}>
-                      {PET_GROUPS.map((group, g) => (
-                        <button type="button" key={group.label} className="pet-tab" aria-pressed={groups[i] === g}
-                          onClick={() => setGroups((gs) => gs.map((value, idx) => (idx === i ? g : value)))}>{group.label}</button>
-                      ))}
-                    </div>
-                    <div className="avs" role="group" aria-label={`玩家 ${i + 1} 的角色：${PET_GROUPS[groups[i]].label}`}>
-                      {PET_GROUPS[groups[i]].ids.map((a) => {
-                        const disabled = taken.includes(a) && p.avatarId !== a;
-                        return (
-                          <button
-                            type="button"
-                            key={a}
-                            className="av pet"
-                            aria-pressed={p.avatarId === a}
-                            disabled={disabled}
-                            aria-label={PET_NAME[a] + (disabled ? '（已被選走）' : '')}
-                            onClick={() => setAvatar(i, a)}
-                          >
-                            <img src={petIcon(a)} alt="" width={64} height={64} />
-                            <span>{PET_NAME[a]}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                    <p className="pet-chosen">目前角色：<img src={petIcon(p.avatarId)} alt="" width={28} height={28} />{PET_NAME[p.avatarId]}</p>
-                  </div>
+                  <PetPicker who={`玩家 ${i + 1} `} value={p.avatarId} taken={taken} onChange={(a) => setAvatar(i, a)} />
                 </div>
               </div>
             ))}

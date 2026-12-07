@@ -5,6 +5,7 @@ import { createGame, gameCommand, publicGame } from '../../../server/game.mjs';
 import type { GameState } from '../../../server/game.mjs';
 import type { LearningEvent, Mode, OnlineGame, Records, Snapshot } from './roomClient';
 import type { DeckKey, ThemeId } from '../../domain/types';
+import { petFor } from '../../domain/pets.ts';
 
 const STORAGE_KEY = 'social-monopoly.local-game.v1';
 const HOST = 'local-teacher';
@@ -28,7 +29,7 @@ export function startLocalGame({ players, deckKey, deckTitle, themeNames, mode, 
   players: LocalPlayer[]; deckKey: DeckKey; deckTitle: string; themeNames?: ThemeNames; mode: Mode; cards: unknown[]; turns?: number; now?: number;
 }): LocalGame {
   let room = createRoom({ hostId: HOST, playerLimit: players.length });
-  players.forEach((player, i) => { room = joinRoom(room, { playerId: 'p' + i, name: player.name }); });
+  players.forEach((player, i) => { room = joinRoom(room, { playerId: 'p' + i, name: player.name, pet: petFor(player.avatarId) }); });
   room = startRoom(room, HOST);
   const sessionId = 'LOCAL-' + now.toString(36).toUpperCase();
   const game = createGame(room, cards, Math.random, { mode, sessionId, deck: deckKey, now, turns });

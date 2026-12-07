@@ -167,7 +167,8 @@ function GameView({ seat, snapshot, game, enabled, send, local, animals }: Omit<
   const canAct = enabled && !animation;
   const die = game.lastRoll?.points ?? 1;
   const online = snapshot.room.players[game.currentPlayer]?.online;
-  const pets = game.players.map((_, i) => petFor(animals?.[i]) ?? seatPet(i));
+  // 學生加入時選的動物；舊房間沒有記錄時，同機用設定頁選的，跨裝置依座位配。
+  const pets = game.players.map((p, i) => petFor(p.pet) ?? petFor(animals?.[i]) ?? seatPet(i));
   const tileName = (position: number) => {
     const theme = game.layout[position];
     return position === 0 ? '起點' : theme ? themeName(theme) : '自主挑戰';

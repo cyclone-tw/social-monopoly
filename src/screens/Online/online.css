@@ -99,6 +99,7 @@
   overflow-wrap:anywhere;
 }
 .online-players li strong { flex:1 1 auto; }
+.online-players .online-pet { width:32px; height:32px; border-width:2px; border-color:#d9d4c7; }
 .online-active { background:#e1f3e9; border-radius:8px; }
 .online-dot { width:13px; height:13px; border-radius:50%; flex:none; }
 .online-turn { font-weight:750; }

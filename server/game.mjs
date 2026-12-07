@@ -45,7 +45,7 @@ export function createGame(room, cards, random = Math.random, { mode = 'teacher'
   const bag = shuffle(themes.flatMap((theme) => Array(theme === short ? 4 : 5).fill(theme)), random);
   return {
     revision: 0, turnLimit: turns, phase: 'roll', turn: 1, currentPlayer: 0, mode, deck, sessionId, startedAt: now,
-    players: room.players.map(({ id, name }) => ({ id, name, position: 0, score: 0, stamps: [] })),
+    players: room.players.map(({ id, name, pet }) => ({ id, name, ...(pet ? { pet } : {}), position: 0, score: 0, stamps: [] })),
     layout: Array.from({ length: 28 }, (_, i) => corners.has(i) ? null : bag.pop()),
     cards: structuredClone(cards), piles: {}, recent: {}, openCard: null, hintLevel: 0, die: null, lastRoll: null,
     submission: null, task: null, feedback: null, outcome: null, lastTask: null, endReason: null, events: [], eventSeq: 0,

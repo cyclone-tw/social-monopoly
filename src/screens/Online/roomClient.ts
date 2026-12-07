@@ -122,10 +122,17 @@ export const loginMessages: Record<string, string> = {
   sheet_failed: '已登入，但建立紀錄試算表沒有成功，請按「建立新的試算表」再試一次。',
 };
 
+/** 幾毫秒後自動取消的 signal。不用 AbortSignal.timeout：Safari 16 以前沒有它，舊 iPad 會直接出錯。 */
+export function timeoutSignal(ms: number): AbortSignal {
+  const controller = new AbortController();
+  setTimeout(() => controller.abort(), ms);
+  return controller.signal;
+}
+
 async function teacherRequest<T>(path: string, method: 'GET' | 'POST'): Promise<T> {
   let response: Response;
   try {
-    response = await fetch('/api/teacher' + path, { method, credentials: 'same-origin', signal: AbortSignal.timeout(20_000) });
+    response = await fetch('/api/teacher' + path, { method, credentials: 'same-origin', signal: timeoutSignal(20_000) });
   } catch { throw new RoomRequestError('network'); }
   const data = await response.json().catch(() => null);
   if (!response.ok || !data) throw new RoomRequestError(data?.error || 'network');
@@ -168,7 +175,7 @@ export async function post<T>(path: string, body: Record<string, unknown>, timeo
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
-      signal: AbortSignal.timeout(timeout),
+      signal: timeoutSignal(timeout),
     });
   } catch { throw new RoomRequestError('network'); }
 
@@ -179,7 +186,7 @@ export async function post<T>(path: string, body: Record<string, unknown>, timeo
 
 /** 加入頁：老師設定名單時，列出還沒人用的代號；沒有名單回傳 null。 */
 export async function getRoster(code: string): Promise<string[] | null> {
-  const response = await fetch('/api/rooms/' + code + '/roster', { signal: AbortSignal.timeout(8000) });
+  const response = await fetch('/api/rooms/' + code + '/roster', { signal: timeoutSignal(8000) });
   const data = await response.json().catch(() => null);
   if (!response.ok || !data) throw new RoomRequestError(data?.error || 'network');
   return data.roster ?? null;
@@ -190,7 +197,7 @@ export async function getRecords(seat: Seat): Promise<Records> {
   try {
     response = await fetch('/api/rooms/' + seat.code + '/records', {
       headers: { Authorization: 'Bearer ' + seat.token },
-      signal: AbortSignal.timeout(8000),
+      signal: timeoutSignal(8000),
     });
   } catch { throw new RoomRequestError('network'); }
   const data = await response.json().catch(() => null);

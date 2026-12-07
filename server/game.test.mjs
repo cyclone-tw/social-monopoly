@@ -216,3 +216,32 @@ test('情境圖只公開安全的路徑', async () => {
   game = at(selfFixture(keyed({ image: 'data:text/html,hi' })), 'one', 'roll', 0);
   assert.equal(publicGame(game).openCard.card.image, undefined);
 });
+
+test('每個主題只有 1～2 題、10 位學生玩到 40 回合，也不會抽不到題（題目用完就重新洗牌）', () => {
+  for (const perTheme of [1, 2]) {
+    let seed = 7 + perTheme;
+    const rand = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    const few = ['S1', 'S2', 'S3', 'S4', 'S5'].flatMap((themeId) => Array.from({ length: perTheme }, (_, i) => ({ id: `${themeId}-${i}`, themeId, scaffolds: [] })));
+    let room = createRoom({ hostId: 'host' });
+    for (let i = 0; i < 10; i++) room = joinRoom(room, { playerId: 'p' + i, name: '生' + i });
+    let game = createGame(startRoom(room, 'host'), few, rand, { turns: 40 });
+    const send = (actorId, type, extra = {}) => { game = gameCommand(game, { actorId, hostId: 'host', expectedRevision: game.revision, type, ...extra }, rand); };
+    let draws = 0;
+    for (let step = 0; game.phase !== 'finished'; step++) {
+      assert.ok(step < 20000, '遊戲沒有結束');
+      const player = game.players[game.currentPlayer];
+      if (game.phase === 'roll') send(player.id, 'roll');
+      else if (game.phase === 'choose') {
+        const missing = ['S1', 'S2', 'S3', 'S4', 'S5'].filter((t) => !player.stamps.includes(t));
+        send(player.id, 'choose', { theme: (missing.length ? missing : ['S1'])[0] });
+      } else if (game.phase === 'card') {
+        draws++;
+        assert.ok(few.some((c) => c.id === game.openCard.card.id));
+        send(player.id, 'submit');
+        send('host', 'judge', { result: draws % 3 ? 'done' : 'retry' });
+      } else if (game.phase === 'turn_end') send(player.id, 'next');
+      else assert.fail('未預期的階段 ' + game.phase);
+    }
+    assert.ok(draws > 5 * perTheme, `只抽了 ${draws} 次，沒有測到洗牌後重抽`);
+  }
+});
